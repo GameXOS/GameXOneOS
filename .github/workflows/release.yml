@@ -367,8 +367,8 @@ jobs:
 
           source = Path("app/app-android/app/src/full/kotlin/com/fahadali/oneos/ui/SystemsActivity.kt")
           text = source.read_text()
-          start = "        val entries = listOfNotNull(\\n"
-          end = "\\n\\n\\n        currentEntries = entries"
+          start = "        val entries = listOfNotNull("
+          end = "        currentEntries = entries"
           if text.count(start) != 1 or text.count(end) != 1:
               raise SystemExit("Unexpected SystemsActivity.kt layout; refusing to patch")
           before, rest = text.split(start, 1)
@@ -376,7 +376,7 @@ jobs:
           replacement = """        val entries = listOf(
                     CatalogEntry(com.fahadali.oneos.core.model.OneiosSystem.NAME, null, R.drawable.os_oneios, true, own = true),
                 )"""
-          source.write_text(before + replacement + end + after)
+          source.write_text(before + replacement + "\\n\\n\\n" + end + after)
           print("Patched systems carousel: iOS is the only visible system card.")
           PY
       - name: Which token reads tribalfs' packages
