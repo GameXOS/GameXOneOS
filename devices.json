@@ -322,6 +322,26 @@
       ],
       "takeover": false,
       "tested": false
+    },
+    {
+      "devices": [
+        "a37x"
+      ],
+      "images": [],
+      "label": "Galaxy A37 5G (SM-A376B, Exynos 1480)",
+      "models": [
+        "SM-A376B"
+      ],
+      "name": "galaxy-a37",
+      "note": "Identification-only Galaxy A37 profile. Device properties and basic display/GPU nodes were observed, but guest boot, graphics memory import, touch forwarding, peripherals, and return to One UI are unverified. No guest image is offered; Android takeover is disabled.",
+      "platforms": [
+        "erd8845"
+      ],
+      "socs": [
+        "s5e8845"
+      ],
+      "takeover": false,
+      "tested": false
     }
   ],
   "images": [
