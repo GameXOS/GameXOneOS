@@ -359,6 +359,26 @@ jobs:
           pinned=$(git ls-tree HEAD app | awk '{print $3}')
           echo "app/: $(git config -f .gitmodules submodule.app.url) branch $branch at $commit (recorded in OneiOS: $pinned)"
           { echo "branch=$branch"; echo "commit=$commit"; } >> "$GITHUB_OUTPUT"
+      - name: Keep only the iOS card in the app's system carousel
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          source = Path("app/app-android/app/src/full/kotlin/com/fahadali/oneos/ui/SystemsActivity.kt")
+          text = source.read_text()
+          start = "        val entries = listOfNotNull(\\n"
+          end = "\\n\\n\\n        currentEntries = entries"
+          if text.count(start) != 1 or text.count(end) != 1:
+              raise SystemExit("Unexpected SystemsActivity.kt layout; refusing to patch")
+          before, rest = text.split(start, 1)
+          _, after = rest.split(end, 1)
+          replacement = """        val entries = listOf(
+                    CatalogEntry(com.fahadali.oneos.core.model.OneiosSystem.NAME, null, R.drawable.os_oneios, true, own = true),
+                )"""
+          source.write_text(before + replacement + end + after)
+          print("Patched systems carousel: iOS is the only visible system card.")
+          PY
       - name: Which token reads tribalfs' packages
         env:
           RUN_TOKEN: ${{ secrets.GITHUB_TOKEN }}
