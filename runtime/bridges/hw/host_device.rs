@@ -519,6 +519,28 @@ static TABLE: [HostDevice; 14] = [
         env: NONE,
         takeover: false,
     },
+    // Galaxy A37 5G: identification-only hosted profile. No guest boot or device takeover validated.
+    HostDevice {
+        name: "galaxy-a37",
+        label: "Galaxy A37 5G (SM-A376B, Exynos 1480)",
+        models: &["SM-A376B"],
+        devices: &["a37x"],
+        socs: &["s5e8845"],
+        platforms: &["erd8845"],
+        config: &[
+            "gpu=2d",
+            "panel-fallback=1080x2340@120",
+            "width=720",
+            "height=1560",
+            "scale=2",
+            "hz=60",
+            "return-graceful-ms=4000",
+            "astc=0",
+            "ios16-serial=ONEIOS16A37",
+        ],
+        env: NONE,
+        takeover: false,
+    },
     // Xiaomi Mi A3 (laurel_sprout, SM6125 / Snapdragon 665 / Trinket; docs/laurel-sprout.md,
     // profiles/host-xiaomi-mi-a3-sm6125.toml). [F] Mi A3, laurel_sprout, SM6125/Trinket, platform trinket
     // (akshaynexus/iOSPlus10 laurel-sprout b2ffcac): 4x Kryo 260 Gold (0x51AF8002) + 4x Kryo 260 Silver (0x51AF8014),
