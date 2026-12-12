@@ -180,9 +180,9 @@ mod tests {
         assert_eq!(a37["takeover"], false);
         assert_eq!(a37["tested"], false);
         assert_eq!(a37["images"].as_array().unwrap().len(), 0);
-        assert!(a37["note"].as_str().is_some_and(|note| {
-            note.contains("guest boot") && note.contains("return to One UI")
-        }));
+        assert!(a37["note"]
+            .as_str()
+            .is_some_and(|note| { note.contains("guest boot") && note.contains("return to One UI") }));
     }
 
     #[test]
