@@ -376,7 +376,7 @@ jobs:
           replacement = """        val entries = listOf(
                     CatalogEntry(com.fahadali.oneos.core.model.OneiosSystem.NAME, null, R.drawable.os_oneios, true, own = true),
                 )"""
-          source.write_text(before + replacement + "\\n\\n\\n" + end + after)
+          source.write_text(before + replacement + chr(10) * 3 + end + after)
           print("Patched systems carousel: iOS is the only visible system card.")
           PY
       - name: Which token reads tribalfs' packages
