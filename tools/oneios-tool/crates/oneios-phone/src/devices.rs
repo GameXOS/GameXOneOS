@@ -166,7 +166,8 @@ mod tests {
 
     #[test]
     fn a37_is_identification_only_until_guest_paths_are_verified() {
-        let a37 = manifest_json()["devices"]
+        let manifest = manifest_json();
+        let a37 = manifest["devices"]
             .as_array()
             .unwrap()
             .iter()
