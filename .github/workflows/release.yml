@@ -4,9 +4,9 @@
 #   plan ──┬── checks       (ubuntu-24.04, ~20s) submodule guard, tracked-files, invariants, bash -n, shellcheck, cargo fmt --check
 #          ├── host-tests   (ubuntu-24.04)       kernel/runtime/drivers/userland */tests/host.sh + elf-check-test.sh
 #          ├── runtime      (ubuntu-24.04)       runtime/package/test.sh, oneios-tool build package, drm2kgsl/elf/members/phone-tool checks
-#          ├── apk          (ubuntu-24.04)       app/ at the head of the fork's branch (skipped unless app/ changed or release)
-#          ├── apk-macos    (xcode-27)           ./gradlew test on macOS (skipped unless app/ changed or release)
-#          └──────────────── release             needs checks, host-tests, runtime and apk; a tag v* or a dispatch only
+#          ├── apk-macos    (xcode-27)           optional ./gradlew test on macOS (app/ changes or release)
+#          └── checks + host-tests + runtime ── apk (ubuntu-24.04), only after required gates succeed
+#                                                release needs checks, host-tests, runtime and apk; tag v* or dispatch only
 #
 # Triggers: a pull request or a push to main path-filters runtime/host-tests vs apk/apk-macos (docs-only runs checks
 # only; runtime-only skips apk/apk-macos; app/-only skips runtime/host-tests). A tag vN.N.N[-suffix] on main builds
@@ -42,8 +42,8 @@ permissions:
   contents: read
 concurrency:
   group: build-${{ github.event_name }}-${{ github.ref }}
-  # Builds of a branch or a pull request give way to a newer push; a release never does.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' && github.event_name == 'push' }}
+  # Never cancel a running CI job when a new commit arrives. GitHub may replace an older pending run in the same group.
+  cancel-in-progress: false
 jobs:
   plan:
     runs-on: ubuntu-24.04
@@ -327,8 +327,13 @@ jobs:
           retention-days: 14
 
   apk:
-    needs: plan
-    if: needs.plan.outputs.apk == 'true'
+    needs: [plan, checks, host-tests, runtime]
+    # Build the APK only after the required checks. Runtime jobs may be intentionally skipped for app-only changes.
+    if: >-
+      always() && needs.plan.outputs.apk == 'true' &&
+      needs.checks.result == 'success' &&
+      (needs.host-tests.result == 'success' || (needs.host-tests.result == 'skipped' && needs.plan.outputs.runtime == 'false')) &&
+      (needs.runtime.result == 'success' || (needs.runtime.result == 'skipped' && needs.plan.outputs.runtime == 'false'))
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
