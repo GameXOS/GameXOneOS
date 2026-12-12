@@ -165,6 +165,27 @@ mod tests {
     }
 
     #[test]
+    fn a37_is_identification_only_until_guest_paths_are_verified() {
+        let a37 = manifest_json()["devices"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|device| device["name"] == "galaxy-a37")
+            .expect("Galaxy A37 host row is present");
+
+        assert_eq!(a37["models"][0], "SM-A376B");
+        assert_eq!(a37["devices"][0], "a37x");
+        assert_eq!(a37["socs"][0], "s5e8845");
+        assert_eq!(a37["platforms"][0], "erd8845");
+        assert_eq!(a37["takeover"], false);
+        assert_eq!(a37["tested"], false);
+        assert_eq!(a37["images"].as_array().unwrap().len(), 0);
+        assert!(a37["note"].as_str().is_some_and(|note| {
+            note.contains("guest boot") && note.contains("return to One UI")
+        }));
+    }
+
+    #[test]
     fn the_manifest_lists_every_host_row() {
         let v = manifest_json();
         let name = |i: usize| v["devices"][i]["name"].as_str().unwrap();
