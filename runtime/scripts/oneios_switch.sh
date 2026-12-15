@@ -212,6 +212,11 @@ bootui_begin() {
         export ONEOS_BOOT_DIR ONEOS_BOOT_HOME ONEOS_BOOT_MAX
         . "$BOOTBIN/boot_status.sh" || exit 1
         oneos_boot_begin ios
+        if [ "${A37_BOOT:-0}" = 1 ]; then
+            oneos_boot_write system_name 'iOS 16.5'
+            oneos_boot_write title 'A37 | iOS 16.5 (20F66) | 2D'
+            oneos_boot_write verbose 1
+        fi
         oneos_boot_write status "Stopping One UI's framework"
         oneos_boot_write progress "1 $BOOT_STEPS 0.000"
         oneos_boot_write next "$(stage_name 2)"
@@ -648,6 +653,38 @@ clocks_tops() {
 # changes, where the phone's row of OneiOS's host table does not allow it (xnuhost --host-info: takeover=yes), where
 # the runtime's xnuhost is too old to say, and where there is no CPU policy for its cap. hosted adds no line and no step.
 SMODE=hosted SMODE_FROM=default
+# A37: refuse an incompatible image or runtime before stopping One UI.
+# The Android takeover toggle may persist from an older setup. Choose hosted
+# only after the staged binary has confirmed the hardware profile.
+a37_session() {
+    case "$P_MODEL:$P_DEVICE:$P_SOC" in
+        SM-A376B:a37x:s5e8845|SM-A376B/DS:a37x:s5e8845) ;;
+        SM-A376*:*|*:a37x:*) refuse "A37: expected SM-A376B or SM-A376B/DS, a37x and s5e8845" ;;
+        *) return 0 ;;
+    esac
+    [ "$I_BUILD" = 20F66 ] || refuse "Galaxy A37 needs iOS 16.5 (20F66), found ${I_BUILD:-unknown}"
+    [ "$(getprop ro.board.platform)" = erd8845 ] || refuse "A37: expected erd8845"
+    case "$(getprop ro.build.version.incremental)" in
+        *[!A-Z0-9]*) refuse "A37: invalid firmware identifier" ;;
+        A376B*BZK1) ;;
+        *) refuse "A37: expected A376B firmware ending in BZK1" ;;
+    esac
+    set -- "$X" --host-info
+    for cfg in "$STAGE/image/xnuhost.conf" "$STAGE/image/overlay/userland/xnuhost.conf" "$STAGE/config/xnuhost.conf"; do
+        [ ! -f "$cfg" ] || set -- "$@" --config "$cfg"
+    done
+    a37_info=$("$@" </dev/null 2>&1) || refuse "A37 runtime could not read the host configuration"
+    printf '%s\n' "$a37_info" | grep -q '^host-info: device=galaxy-a37 takeover=no ' ||
+        refuse "A37: staged runtime must select galaxy-a37. Check runtime version and host-device overrides."
+    if [ "$SMODE" = takeover ]; then
+        echo "A37: replacing unsupported takeover from $SMODE_FROM with hosted for this session"
+    fi
+    SMODE=hosted
+    SMODE_FROM="A37 BZK1"
+    A37_BOOT=1
+    export A37_BOOT
+    echo "A37 BZK1: galaxy-a37, 20F66, hosted 2D; verbose boot enabled"
+}
 session_mode_pick() {
     if [ -n "${ONEIOS_SESSION_MODE:-}" ]; then
         SMODE=$ONEIOS_SESSION_MODE SMODE_FROM="the app"
@@ -1388,6 +1425,9 @@ case "$MODE" in
             fi
         else
             set -- "$@" --set session-mode=hosted
+            if [ "${A37_BOOT:-0}" = 1 ]; then
+                set -- "$@" --set gpu=2d --set touch-exclusive=0
+            fi
         fi
         # xnuhost runs as this shell's child, and this shell waits for it: however xnuhost ends, its exit code or
         # the signal that killed it goes to its log and to session/xnuhost.exit, which the watcher copies into
@@ -1617,7 +1657,13 @@ case "$MODE" in
             # back when xnuhost ends.
             if [ $gone = 1 ]; then show "$(why_ended)"; screen_put next "Going back to One UI" "$was_next" && was_next="Going back to One UI"
             elif [ -n "$panic" ]; then show "Kernel panic: $panic"; screen_put next "" "$was_next" && was_next=""
-            elif [ "$st" -gt 0 ]; then show "$(stage_name "$st")"; screen_bar "$st" $first
+            elif [ "$st" -gt 0 ]; then
+                label=$(stage_name "$st")
+                if [ "${A37_BOOT:-0}" = 1 ]; then
+                    label="[$st/$BOOT_STEPS +${t}s] $label"
+                fi
+                show "$label"
+                screen_bar "$st" $first
             else screen_bar 1 $first
             fi
             sleep 1; t=$((t + 1))
@@ -1964,6 +2010,8 @@ set -- $(stat -f -c '%a %S' /data 2>/dev/null)
 [ "$APP" != 1 ] || [ "${ONEIOS_ACK_EXPERIMENTAL:-0}" = 1 ] || refuse "the experimental tick was not given"
 # The session mode ("THE SESSION MODE" above): hosted adds nothing here; takeover asks the staged xnuhost.
 session_mode_pick
+A37_BOOT=0
+a37_session
 [ "$SMODE" = hosted ] || takeover_checks "$X"
 # The CPU clock ceiling (clocks-top=, "ONE UI'S CLOCK CAPS" above): the staged xnuhost's answer, in both modes.
 clocks_top_pick "$X"
