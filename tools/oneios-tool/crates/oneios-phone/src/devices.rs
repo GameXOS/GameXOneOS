@@ -165,7 +165,8 @@ mod tests {
 
     #[test]
     fn a37_only_offers_hosted_ios16() {
-        let a37 = manifest_json()["devices"]
+        let manifest = manifest_json();
+        let a37 = manifest["devices"]
             .as_array()
             .unwrap()
             .iter()
