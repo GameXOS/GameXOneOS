@@ -157,6 +157,13 @@ jobs:
           assets = Path("app/app-android/app/src/full/assets")
           assets.mkdir(parents=True, exist_ok=True)
           shutil.copyfile("devices.json", assets / "gamexos-devices.json")
+          # The upstream test asserts an exact full-edition asset allowlist.
+          edition_test = Path('app/app-android/core/root/src/test/kotlin/com/fahadali/oneos/core/root/EditionsTest.kt')
+          e = edition_test.read_text()
+          old = '"contributors.json", "root/oneos_root.sh",'
+          if e.count(old) != 1:
+              raise SystemExit('Missing exact full-edition allowlist')
+          edition_test.write_text(e.replace(old, '"gamexos-devices.json", "contributors.json", "root/oneos_root.sh",'))
           p = Path("app/app-android/app/src/full/kotlin/com/fahadali/oneos/session/OneiosDevices.kt")
           before = "val r = OneiosHostDevices.resolve(fresh, cached?.first, staged?.first)"
           after = "\n".join([
