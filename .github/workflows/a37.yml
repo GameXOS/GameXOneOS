@@ -170,6 +170,51 @@ jobs:
           if source.count(before) != 1:
               raise SystemExit("Missing expected device resolver")
           p.write_text(source.replace(before, after))
+          # A37 must remain discoverable before the asynchronous catalog fetch completes.
+          p = model / 'main' / base / 'Oneios.kt'
+          src = p.read_text()
+          old = 'devices?.firstOrNull {'
+          new = '\n'.join([
+              'if (model.trim().uppercase(Locale.ROOT) in setOf("SM-A376B", "SM-A376B/DS") &&',
+              '            device.equals("a37x", ignoreCase = true) && soc.equals("s5e8845", ignoreCase = true)) {',
+              '            HostDeviceRow("galaxy-a37", listOf("SM-A376B"), listOf("s5e8845"),',
+              '                takeover = false, tested = false,',
+              '                note = "Experimental hosted A37; guest boot and return to One UI are unverified.",',
+              '                images = listOf("20F66"))',
+              '        } else devices?.firstOrNull {',
+              '            if (it.name == "galaxy-a37") return@firstOrNull false',
+          ])
+          if src.count(old) != 1:
+              raise SystemExit('Missing expected host matcher')
+          src = src.replace(old, new)
+          old = 'offeredOn(profile) || (devices != null && offeredOnHost(devices, model, soc, device))'
+          if src.count(old) != 1:
+              raise SystemExit('Missing expected card gate')
+          src = src.replace(old, 'offeredOn(profile) || hostDeviceFor(devices, model, soc, device) != null')
+          p.write_text(src)
+          p = model / 'test' / base / 'OneiosTest.kt'
+          src = p.read_text()
+          import re
+          match = re.search(r'(?m)^class OneiosTest\s*\{', src)
+          if not match:
+              raise SystemExit('Missing OneiosTest class')
+          test = '\n'.join([
+              '',
+              '    @org.junit.Test fun a37CardWorksWithoutNetworkOrCache() {',
+              '        for (model in listOf("SM-A376B", "SM-A376B/DS")) {',
+              '            assertTrue(OneiosSystem.offeredOn(null, null, model, "s5e8845", "a37x"))',
+              '            val row = OneiosSystem.hostDeviceFor(null, model, "s5e8845", "a37x")!!',
+              '            assertFalse(row.takeover)',
+              '            assertFalse(row.tested)',
+              '            assertEquals(listOf("20F66"), row.images)',
+              '        }',
+              '        assertFalse(OneiosSystem.offeredOn(null, null, "SM-A376B", "s5e8845", "a55x"))',
+              '        assertFalse(OneiosSystem.offeredOn(null, null, "SM-A376B", "s5e8855", "a37x"))',
+              '        assertFalse(OneiosSystem.offeredOn(null, null, "SM-A376E", "s5e8845", "a37x"))',
+              '    }',
+              '',
+          ])
+          p.write_text(src[:match.end()] + test + src[match.end():])
           # Give this fork its own monotonically increasing versions, including workflow-only fixes.
           import os
           run = int(os.environ['GITHUB_RUN_NUMBER'])
