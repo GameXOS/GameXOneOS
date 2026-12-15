@@ -266,6 +266,31 @@ jobs:
                       assertTrue(OneiosSystem.a37ImageError(row, "20F66") == null)
                       assertTrue(OneiosSystem.a37ImageError(row, "24B156") != null)
                       assertTrue(OneiosSystem.a37ImageError(row, null) != null)''')
+          # The actual image builder must not fall back to 27.2.1 on A37 after the picker selects 20F66.
+          s = job.read_text()
+          replace_once('    fun imageChoice(): OneiosImageChoice = imageChoices().first()', '''    fun imageChoice(): OneiosImageChoice = imageChoices().first()
+
+              internal fun imageChoiceForBuild(app: Context, build: String?): OneiosImageChoice {
+                  val facts = FactProbe(app).collect(RootProbe(app).signals())
+                  val profile = Profiles.resolve(facts).profile
+                  val row = OneiosSystem.hostDeviceFor(OneiosDevices.current(app).devices, facts.model, facts.socProps.model, facts.device)
+                  return OneiosSystem.imageForHost(profile, row, build)
+              }''')
+          job.write_text(s)
+          edit('main', 'Oneios.kt', 'fun a37ImageError(row: HostDeviceRow?, build: String?): String?', '''fun imageForHost(profile: PhoneProfile?, row: HostDeviceRow?, build: String?): OneiosImageChoice =
+                  a37Image(row) ?: OneiosImageChoice.of(profile, build)
+
+              fun a37ImageError(row: HostDeviceRow?, build: String?): String?''')
+          tool = Path('app/app-android/app/src/full/kotlin/com/fahadali/oneos/session/OneiosToolJob.kt')
+          s = tool.read_text()
+          replace_once('val image = OneiosImageChoice.of(OneiosJob.phoneProfile(app), build)', 'val image = OneiosJob.imageChoiceForBuild(app, build)')
+          tool.write_text(s)
+          edit('test', 'OneiosTest.kt', 'assertEquals("20F66", OneiosSystem.a37Image(row)?.build)', '''assertEquals("20F66", OneiosSystem.a37Image(row)?.build)
+                      for (requested in listOf(null, "20F66", "24B156", "24A446")) {
+                          val choice = OneiosSystem.imageForHost(null, row, requested)
+                          assertEquals("20F66", choice.build)
+                          assertEquals("24A446", choice.kernelBuild)
+                      }''')
           # Give this fork its own monotonically increasing versions, including workflow-only fixes.
           import os
           run = int(os.environ['GITHUB_RUN_NUMBER'])
