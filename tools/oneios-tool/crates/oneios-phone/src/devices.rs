@@ -86,6 +86,7 @@ fn device_tested(name: &str) -> bool {
 
 fn device_images(name: &str) -> &'static [&'static str] {
     match name {
+        "galaxy-a37" => &["20F66"],
         "galaxy-a56" | "galaxy-a55" | "galaxy-a35" => &["20F66"],
         _ => &["24B156", "24A446"],
     }
@@ -94,6 +95,7 @@ fn device_images(name: &str) -> &'static [&'static str] {
 fn device_note(name: &str) -> Option<&'static str> {
     match name {
         "galaxy-s24-ultra" => None,
+        "galaxy-a37" => Some("Experimental Galaxy A37 BZK1. Only iOS 16.5 (20F66) in hosted 2D mode. Guest boot, touch, display and return to One UI remain unverified."),
         "galaxy-s26-ultra" => Some("On the Galaxy S26 Ultra iOS ran only in another fork's root-only test, never through this switch; its watchdog hand-off and the return to One UI in place are not verified there. A return that fails restarts the phone into One UI."),
         "galaxy-s25-ultra" => Some("On the Galaxy S25 Ultra this app makes and starts iOS 27.2.1 (24B156) with OneiOS's galaxy-s25-ultra host row; another fork reports sessions and a return in place on an SM-S938B, but this switch, its watchdog hand-off and the return to One UI in place are not verified on a Galaxy S25 Ultra here. A return that fails restarts the phone into One UI."),
         "galaxy-s25-plus" => Some("On the Galaxy S25+ this app makes and starts iOS 27.2.1 (24B156) with OneiOS's galaxy-s25-plus host row (1440x3120@120 fallback); this switch, its watchdog hand-off and the return to One UI in place are not verified on a Galaxy S25+ here. A return that fails restarts the phone into One UI."),
@@ -159,6 +161,27 @@ mod tests {
     fn a55_only_offers_ios_16() {
         assert_eq!(device_images("galaxy-a55"), &["20F66"]);
         assert_eq!(device_images("galaxy-a35"), &["20F66"]);
+    }
+
+    #[test]
+    fn a37_only_offers_hosted_ios16() {
+        let a37 = manifest_json()["devices"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|device| device["name"] == "galaxy-a37")
+            .expect("Galaxy A37 host row is present");
+
+        assert_eq!(a37["models"][0], "SM-A376B");
+        assert_eq!(a37["devices"][0], "a37x");
+        assert_eq!(a37["socs"][0], "s5e8845");
+        assert_eq!(a37["platforms"][0], "erd8845");
+        assert_eq!(a37["takeover"], false);
+        assert_eq!(a37["tested"], false);
+        assert_eq!(a37["images"], serde_json::json!(["20F66"]));
+        assert!(a37["note"].as_str().is_some_and(|note| {
+            note.contains("Guest boot") && note.contains("return to One UI")
+        }));
     }
 
     #[test]

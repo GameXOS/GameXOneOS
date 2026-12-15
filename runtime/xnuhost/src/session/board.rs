@@ -178,10 +178,10 @@ impl Session {
 
     fn image_set_open(&mut self, config: &Config) -> Result<(), BootFailed> {
         let image = ImageSet::load(&config.image);
-        if config.host.is_some_and(|host| host.0.name == "galaxy-a35")
+        if config.host.is_some_and(|host| matches!(host.0.name, "galaxy-a35" | "galaxy-a37"))
             && image.as_ref().is_ok_and(|set| set.as_ref().is_none_or(|set| set.build != "20F66"))
         {
-            loge!("Galaxy A35 requires an iOS 16.5 (20F66) image set");
+            loge!("This Galaxy profile requires an iOS 16.5 (20F66) image set");
             return Err(BootFailed);
         }
         match image {

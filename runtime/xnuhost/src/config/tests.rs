@@ -1329,6 +1329,12 @@ struct HostRig {
     root: String,
 }
 
+fn a37_props(dir: &Path) -> String {
+    let path = dir.join("a37.props");
+    write(&path, "ro.product.model=SM-A376B/DS\nro.product.device=a37x\nro.soc.model=s5e8845\nro.board.platform=erd8845\nro.build.version.incremental=A376BTESTBZK1\n");
+    path.display().to_string()
+}
+
 impl HostRig {
     /// The command line of the OneOS fork's session plus the host settings, finished.
     fn finish(&self, props: Option<&str>, device: Option<&str>, extra: Option<&str>) -> Result<Config, ConfigError> {
@@ -1546,6 +1552,13 @@ fn a35_host_profile_allows_only_hosted_2d() {
     let meminfo = dir.join("meminfo");
     write(&meminfo, "MemTotal: 7600000 kB\nMemAvailable: 6500000 kB\n");
     let rig = HostRig { image, meminfo: meminfo.display().to_string(), root: dir.display().to_string() };
+    let props = a37_props(&dir);
+    let a37 = rig.finish(Some(&props), None, Some("gpu=auto")).unwrap();
+    assert_eq!(a37.host.unwrap().0.name, "galaxy-a37");
+    assert_eq!(a37.gpu, Gpu::TwoD);
+    assert_eq!(a37.session_mode, SessionMode::Hosted);
+    assert!(rig.finish(Some(&props), None, Some("gpu=3d")).is_err());
+    assert!(rig.finish(Some(&props), None, Some("session-mode=takeover")).is_err());
     let c = rig.finish(None, Some("galaxy-a35"), Some("gpu=auto")).unwrap();
     assert_eq!(c.session_mode, SessionMode::Hosted);
     assert_eq!(c.gpu, Gpu::TwoD);
@@ -1983,7 +1996,8 @@ fn host_device() {
     assert!(rig.finish(Some(missing.to_str().unwrap()), None, None).is_err());
     // Every entry of the table: forced, it finishes, and each of its xnuhost defaults is what the finished config holds.
     for entry in bhw::host_table() {
-        let c = rig.finish(None, Some(entry.name), None).unwrap();
+        let a37 = (entry.name == "galaxy-a37").then(|| a37_props(&dir));
+        let c = rig.finish(a37.as_deref(), Some(entry.name), None).unwrap();
         assert!(c.host == Some(Host(entry)));
         // the row's hw-backend settings together (one row may give several: galaxy-a56 haptics and the fallback)
         let mut hw = Config::new();
@@ -2087,7 +2101,8 @@ fn host_rows_leave_boot_args_room() {
     write(&meminfo, "MemTotal:       11746000 kB\nMemAvailable:    9000000 kB\n");
     let rig = HostRig { image, meminfo: meminfo.to_str().unwrap().into(), root: root.to_str().unwrap().into() };
     for entry in bhw::host_table() {
-        let c = rig.finish(None, Some(entry.name), None).unwrap();
+        let a37 = (entry.name == "galaxy-a37").then(|| a37_props(&dir));
+        let c = rig.finish(a37.as_deref(), Some(entry.name), None).unwrap();
         let mut args = c.boot_args.clone();
         timebase_boot_arg(&mut args, BOOT_ARGS_SIZE, 19_200_000).unwrap();
         let mode = c.display_mode(None);

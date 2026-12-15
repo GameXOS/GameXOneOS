@@ -1,3 +1,5 @@
+> **A37 BZK1** — Experimental iOS 16.5 hosted 2D build. A37 boot unverified. See docs/a37.md.
+
 # OneiOS
 
 Run **iOS 27** alongside One UI on a rooted **Samsung Galaxy S24 Ultra** (`SM-S928B`), OneiOS's primary test device. Other phones have different levels of support; check the [device list](#devices) for your exact model and iOS version. Nothing is flashed: the iOS image lives in a folder and Android's Linux kernel keeps running.

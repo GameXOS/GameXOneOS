@@ -2133,9 +2133,9 @@ impl Config {
         if !self.given("gpu") {
             self.gpu = if image.given("gpu") { image.gpu } else { device.gpu };
         }
-        if self.host.is_some_and(|host| host.0.name == "galaxy-a35") {
+        if self.host.is_some_and(|host| matches!(host.0.name, "galaxy-a35" | "galaxy-a37")) {
             if self.gpu == Gpu::ThreeD {
-                return Err(ConfigError::new("the experimental Galaxy A35 profile supports only 2D graphics"));
+                return Err(ConfigError::new("this experimental Galaxy profile supports only 2D graphics"));
             }
             self.gpu = Gpu::TwoD;
         }

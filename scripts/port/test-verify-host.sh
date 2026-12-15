@@ -8,6 +8,7 @@ trap 'rm -rf "$T"' EXIT
 cat > "$T/getprop" <<'EOF'
 #!/bin/sh
 case "$1" in
+  ro.build.version.incremental) echo "${FAKE_BUILD-A376BTESTBZK1}" ;;
   ro.product.model) echo "$FAKE_MODEL" ;;
   ro.product.device) echo "$FAKE_DEVICE" ;;
   ro.soc.model) echo "$FAKE_SOC" ;;
@@ -82,6 +83,19 @@ grep -qF "drm driver: sgpu" "$T/out" || fail "the A55's DRM driver line"
 for m in SM-A556E SM-A5560; do
   phone "$m" a55x s5e8845 s5e8845 amdgpu; expect 0 "profile ok (a55)" "the A55 $m passes"
 done
+
+# The Galaxy A37 (SM-A376B): same SoC as A55, but a distinct codename and board platform.
+phone SM-A376B a37x s5e8845 erd8845 amdgpu; expect 0 "profile ok (a37)" "the A37 (SM-A376B) passes"
+grep -qF "drm driver: sgpu" "$T/out" || fail "the A37's DRM driver line"
+phone SM-A376B/DS a37x s5e8845 erd8845 amdgpu; expect 0 "profile ok (a37)" "dual SIM"
+export FAKE_BUILD=A376BTESTBZK2
+expect 2 "expected A376B" "wrong build"
+export FAKE_BUILD=""
+expect 2 "expected A376B" "missing build"
+unset FAKE_BUILD
+phone SM-A376B a55x s5e8845 erd8845 amdgpu; expect 2 "device=a55x (expected a37x)" "an A37 model with the A55 codename is refused"
+phone SM-A376B a37x s5e8855 erd8845 amdgpu; expect 2 "soc=s5e8855 (expected s5e8845)" "an A37 model on the A56 SoC is refused"
+phone SM-A376B a37x s5e8845 s5e8845 amdgpu; expect 2 "board=s5e8845 (expected erd8845)" "an A37 model with the A55 platform is refused"
 phone SM-A556B a55x s5e8845 s5e8845 none;   expect 0 "amdgpu render node: none" "an A55 without the render node says so"
 phone SM-A556B a56x s5e8845 s5e8845 amdgpu; expect 2 "device=a56x (expected a55x)" "an A55 model with the A56's codename is refused"
 phone SM-A556B a55x s5e8855 s5e8855 amdgpu; expect 2 "soc=s5e8855 (expected s5e8845)" "an A55 model on the A56's SoC is refused"

@@ -252,6 +252,7 @@ pub const TABLE: &[HostDevice] = &[
             "height=1560",
             "scale=2",
             "hz=60",
+            "display-hz=60",
             "return-graceful-ms=4000",
             "astc=0",
             "hw-backend-haptics=treble",
@@ -274,10 +275,44 @@ pub const TABLE: &[HostDevice] = &[
             "height=1560",
             "scale=2",
             "hz=60",
-            "return-graceful-ms=4000",
+            "display-hz=60",
+            "return-graceful-ms=4000"
             "astc=0",
             "ios16-serial=ONEIOS16A55",
             "ram-heap=1",
+        ],
+        env: &[],
+        takeover: false,
+    },
+    // Galaxy A37 5G (SM-A376B, a37x, Exynos 1480 / s5e8845), docs/a37.md and
+    // profiles/host-galaxy-a37-s5e8845.toml. [F] owner read-only probe (2026-12-12):
+    // ro.product.model=SM-A376B, ro.product.device=a37x, ro.soc.model=s5e8845,
+    // ro.board.platform=erd8845, ro.hardware/ro.boot.hardware/ro.product.board=s5e8845.
+    // CPU [F]: 4x Cortex-A55 (MIDR part 0xd05) + 4x Cortex-A78 (0xd41); 8 CPUs.
+    // GPU [F]: renderD128 uevent DRIVER=sgpu, OF_NAME=sgpu; /dev/udmabuf and
+    // /dev/dma_heap/system exist. DRM vendor/device and module version are not exposed by these sysfs paths [U].
+    // The A55's documented sgpu/udmabuf PRIME-import fault is a reason for caution, not proof of the same fault on A37.
+    // Keep gpu=2d and do not set ram-heap=1 until the A37 memory-import path is independently validated.
+    // Panel 1080x2340 [F], 120/60 Hz [F from the owner's earlier display probe]; guest 720x1560 @2x, 60 Hz [I].
+    // Touch [F]: sec_touchscreen; side keys gpio_keys / s2mpu15-power-keys. Android 17, kernel 6.1.162-android14-11.
+    // No iOS boot, GPU self-test, peripheral bridge, or return to One UI is verified. Hosted only; takeover stays off.
+    HostDevice {
+        name: "galaxy-a37",
+        label: "Galaxy A37 5G (SM-A376B, Exynos 1480)",
+        models: &["SM-A376B", "SM-A376B/DS"],
+        devices: &["a37x"],
+        socs: &["s5e8845"],
+        platforms: &["erd8845"],
+        config: &[
+            "gpu=2d",
+            "panel-fallback=1080x2340@120",
+            "width=720",
+            "height=1560",
+            "scale=2",
+            "hz=60",
+            "return-graceful-ms=4000",
+            "astc=0",
+            "ios16-serial=ONEIOS16A37",
         ],
         env: &[],
         takeover: false,
@@ -399,17 +434,18 @@ pub struct Facts {
     pub platform: String,
     pub soc_model: String,
     pub soc_manufacturer: String,
+    pub incremental: String,
     pub machine: String,
     pub soc_id: String,
     pub compatible: String,
 }
 
-const PROPS: [&str; 5] =
-    ["ro.product.model", "ro.product.device", "ro.board.platform", "ro.soc.model", "ro.soc.manufacturer"];
+const PROPS: [&str; 6] =
+    ["ro.product.model", "ro.product.device", "ro.board.platform", "ro.soc.model", "ro.soc.manufacturer", "ro.build.version.incremental"];
 
 /// One `adb shell` call, as the shell user (getprop and these files need no root): KEY=VALUE lines.
 pub const READ_SCRIPT: &str =
-    "for k in ro.product.model ro.product.device ro.board.platform ro.soc.model ro.soc.manufacturer; do \
+    "for k in ro.product.model ro.product.device ro.board.platform ro.soc.model ro.soc.manufacturer ro.build.version.incremental; do \
 echo \"$k=$(getprop $k)\"; done; echo \"soc0.machine=$(cat /sys/devices/soc0/machine 2>/dev/null)\"; \
 echo \"soc0.soc_id=$(cat /sys/devices/soc0/soc_id 2>/dev/null)\"; \
 echo \"dt=$(cat /proc/device-tree/compatible 2>/dev/null | tr '\\0' ',')\"";
@@ -428,6 +464,7 @@ pub fn parse(out: &str) -> Facts {
             "ro.board.platform" => f.platform = value,
             "ro.soc.model" => f.soc_model = value,
             "ro.soc.manufacturer" => f.soc_manufacturer = value,
+            "ro.build.version.incremental" => f.incremental = value,
             "soc0.machine" => f.machine = value,
             "soc0.soc_id" => f.soc_id = value,
             "dt" => f.compatible = value,
@@ -450,6 +487,18 @@ fn compatible_has(list: &str, name: &str) -> bool {
 /// The entry the facts match, in host_device.rs's order, and the fact that matched it.
 pub fn matched(f: &Facts) -> Option<(&'static HostDevice, String)> {
     let any_case = |list: &[&str], value: &str| !value.is_empty() && list.iter().any(|s| s.eq_ignore_ascii_case(value));
+    // A37 shares its SoC with A55. Reject contradictory or incomplete A37 evidence before fallback.
+    if f.model.to_ascii_uppercase().starts_with("SM-A376") || f.device.eq_ignore_ascii_case("a37x") {
+        let e = TABLE.iter().find(|e| e.name == "galaxy-a37")?;
+        return (e.models.contains(&f.model.as_str())
+            && f.device == "a37x"
+            && f.soc_model == "s5e8845"
+            && f.platform == "erd8845"
+            && f.incremental.starts_with("A376B")
+            && f.incremental.ends_with("BZK1")
+            && f.incremental.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit()))
+            .then(|| (e, format!("ro.product.model={} build={}", f.model, f.incremental)));
+    }
     // A35 defaults are confined to the exact model and board verified by the contributor.
     if let Some(e) = TABLE.iter().find(|e| {
         e.name == "galaxy-a35"
@@ -468,7 +517,7 @@ pub fn matched(f: &Facts) -> Option<(&'static HostDevice, String)> {
     }) {
         return Some((e, format!("ro.product.model={}", f.model)));
     }
-    let candidates = || TABLE.iter().filter(|e| !matches!(e.name, "galaxy-s22-plus" | "galaxy-a35"));
+    let candidates = || TABLE.iter().filter(|e| !matches!(e.name, "galaxy-s22-plus" | "galaxy-a35" | "galaxy-a37"));
     if !f.model.is_empty() {
         let model_matches = |e: &&HostDevice| e.models.iter().any(|m| f.model.starts_with(m));
         let hw_agrees = |e: &&HostDevice| {
@@ -553,6 +602,18 @@ mod tests {
             platform: platform.into(),
             soc_model: soc.into(),
             ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a37_target() {
+        for model in ["SM-A376B", "SM-A376B/DS"] {
+            let mut f = facts(model, "a37x", "erd8845", "s5e8845");
+            assert!(matched(&f).is_none());
+            f.incremental = "A376BTESTBZK1".into();
+            assert_eq!(matched(&f).unwrap().0.name, "galaxy-a37");
+            f.device = "a55x".into();
+            assert!(matched(&f).is_none());
         }
     }
 

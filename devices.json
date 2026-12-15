@@ -210,6 +210,29 @@
     },
     {
       "devices": [
+        "a37x"
+      ],
+      "images": [
+        "20F66"
+      ],
+      "label": "Galaxy A37 5G (SM-A376B, Exynos 1480)",
+      "models": [
+        "SM-A376B",
+        "SM-A376B/DS"
+      ],
+      "name": "galaxy-a37",
+      "note": "Experimental Galaxy A37 BZK1. Only iOS 16.5 (20F66) in hosted 2D mode. Guest boot, touch, display and return to One UI remain unverified.",
+      "platforms": [
+        "erd8845"
+      ],
+      "socs": [
+        "s5e8845"
+      ],
+      "takeover": false,
+      "tested": false
+    },
+    {
+      "devices": [
         "laurel_sprout"
       ],
       "images": [

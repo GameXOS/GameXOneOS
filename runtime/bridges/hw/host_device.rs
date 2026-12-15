@@ -60,6 +60,7 @@ pub struct HostFacts {
     pub platform: String,
     pub soc_model: String,
     pub soc_manufacturer: String,
+    pub incremental: String,
     /// /sys/devices/soc0/machine, "" when absent
     pub machine: String,
     /// /sys/devices/soc0/soc_id, "" when absent
@@ -86,7 +87,7 @@ const NONE: &[&str] = &[];
 //     here. Marks as in docs/s25.md: [F] read from the source named, [I] inferred, [U] unknown until a phone shows it.
 // Match strings: the model prefixes and codenames are the phone gates' (scripts/port/verify-host.sh, docs/a56-oneos-fork.md);
 // a SoC or platform match alone means "this SoC's entry" (the S24 and S24+ on SM8650 get the S24 Ultra's: pen=auto finds no pen there).
-static TABLE: [HostDevice; 14] = [
+static TABLE: [HostDevice; 15] = [
     // The home device. [F] SM-S928*, e3q, SM8650 (verify-host.sh, the OneOS fork's gate); platform pineapple [F] (the
     // stock device tree, qcom/pineapple-v2.dts, docs/hardware.md). Defaults: pen=auto, encoder=auto (below).
     // The model prefix takes every S24 Ultra model number (docs/hardware.md 7h, "The S24 Ultra's models"; the record
@@ -467,6 +468,7 @@ static TABLE: [HostDevice; 14] = [
             "height=1560",
             "scale=2",
             "hz=60",
+            "display-hz=60",
             "return-graceful-ms=4000",
             "astc=0",
             "hw-backend-haptics=treble",
@@ -511,10 +513,44 @@ static TABLE: [HostDevice; 14] = [
             "height=1560",
             "scale=2",
             "hz=60",
-            "return-graceful-ms=4000",
+            "display-hz=60",
+            "return-graceful-ms=4000"
             "astc=0",
             "ios16-serial=ONEIOS16A55",
             "ram-heap=1",
+        ],
+        env: NONE,
+        takeover: false,
+    },
+    // Galaxy A37 5G (SM-A376B, a37x, Exynos 1480 / s5e8845), docs/a37.md and
+    // profiles/host-galaxy-a37-s5e8845.toml. [F] owner read-only probe (2026-12-12):
+    // ro.product.model=SM-A376B, ro.product.device=a37x, ro.soc.model=s5e8845,
+    // ro.board.platform=erd8845, ro.hardware/ro.boot.hardware/ro.product.board=s5e8845.
+    // CPU [F]: 4x Cortex-A55 (MIDR part 0xd05) + 4x Cortex-A78 (0xd41); 8 CPUs.
+    // GPU [F]: renderD128 uevent DRIVER=sgpu, OF_NAME=sgpu; /dev/udmabuf and
+    // /dev/dma_heap/system exist. DRM vendor/device and module version are not exposed by these sysfs paths [U].
+    // The A55's documented sgpu/udmabuf PRIME-import fault is a reason for caution, not proof of the same fault on A37.
+    // Keep gpu=2d and do not set ram-heap=1 until the A37 memory-import path is independently validated.
+    // Panel 1080x2340 [F], 120/60 Hz [F from the owner's earlier display probe]; guest 720x1560 @2x, 60 Hz [I].
+    // Touch [F]: sec_touchscreen; side keys gpio_keys / s2mpu15-power-keys. Android 17, kernel 6.1.162-android14-11.
+    // No iOS boot, GPU self-test, peripheral bridge, or return to One UI is verified. Hosted only; takeover stays off.
+    HostDevice {
+        name: "galaxy-a37",
+        label: "Galaxy A37 5G (SM-A376B, Exynos 1480)",
+        models: &["SM-A376B", "SM-A376B/DS"],
+        devices: &["a37x"],
+        socs: &["s5e8845"],
+        platforms: &["erd8845"],
+        config: &[
+            "gpu=2d",
+            "panel-fallback=1080x2340@120",
+            "width=720",
+            "height=1560",
+            "scale=2",
+            "hz=60",
+            "return-graceful-ms=4000",
+            "astc=0",
+            "ios16-serial=ONEIOS16A37",
         ],
         env: NONE,
         takeover: false,
@@ -694,8 +730,8 @@ pub fn host_names() -> String {
 }
 
 // ---- reading --------------------------------------------------------------------------------------------------------
-const PROP_NAMES: [&str; 5] =
-    ["ro.product.model", "ro.product.device", "ro.board.platform", "ro.soc.model", "ro.soc.manufacturer"];
+const PROP_NAMES: [&str; 6] =
+    ["ro.product.model", "ro.product.device", "ro.board.platform", "ro.soc.model", "ro.soc.manufacturer", "ro.build.version.incremental"];
 
 impl HostFacts {
     fn prop_slot(&mut self, i: usize) -> &mut String {
@@ -704,6 +740,7 @@ impl HostFacts {
             1 => &mut self.device,
             2 => &mut self.platform,
             3 => &mut self.soc_model,
+            5 => &mut self.incremental,
             _ => &mut self.soc_manufacturer,
         }
     }
@@ -714,6 +751,7 @@ impl HostFacts {
             1 => &self.device,
             2 => &self.platform,
             3 => &self.soc_model,
+            5 => &self.incremental,
             _ => &self.soc_manufacturer,
         }
     }
@@ -812,6 +850,18 @@ fn compatible_has(list: &str, name: &str) -> bool {
 /// The entry the facts match and the fact that matched it: "ro.product.model=SM-S928B".
 pub fn host_match(f: &HostFacts) -> Option<(&'static HostDevice, String)> {
     let any_case = |list: &[&str], value: &str| !value.is_empty() && list.iter().any(|s| s.eq_ignore_ascii_case(value));
+    // A37 shares its SoC with A55. Reject contradictory or incomplete A37 evidence before fallback.
+    if f.model.to_ascii_uppercase().starts_with("SM-A376") || f.device.eq_ignore_ascii_case("a37x") {
+        let e = TABLE.iter().find(|e| e.name == "galaxy-a37")?;
+        return (e.models.contains(&f.model.as_str())
+            && f.device == "a37x"
+            && f.soc_model == "s5e8845"
+            && f.platform == "erd8845"
+            && f.incremental.starts_with("A376B")
+            && f.incremental.ends_with("BZK1")
+            && f.incremental.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit()))
+            .then(|| (e, format!("ro.product.model={} build={}", f.model, f.incremental)));
+    }
     // A35 defaults are confined to the exact model and board verified by the contributor.
     if let Some(e) = TABLE.iter().find(|e| {
         e.name == "galaxy-a35"
@@ -830,7 +880,7 @@ pub fn host_match(f: &HostFacts) -> Option<(&'static HostDevice, String)> {
     }) {
         return Some((e, format!("ro.product.model={}", f.model)));
     }
-    let candidates = || TABLE.iter().filter(|e| !matches!(e.name, "galaxy-s22-plus" | "galaxy-a35"));
+    let candidates = || TABLE.iter().filter(|e| !matches!(e.name, "galaxy-s22-plus" | "galaxy-a35" | "galaxy-a37"));
     if !f.model.is_empty() {
         let model_matches = |e: &&HostDevice| e.models.iter().any(|m| f.model.starts_with(m));
         let hw_agrees = |e: &&HostDevice| {
@@ -879,7 +929,7 @@ pub fn host_match(f: &HostFacts) -> Option<(&'static HostDevice, String)> {
 /// ro.soc.model=SM8650 ro.soc.manufacturer=QTI" and, when present, "soc0.machine=... soc0.soc_id=... dt=...".
 pub fn host_describe(f: &HostFacts) -> String {
     let mut out = if f.props {
-        (0..PROP_NAMES.len())
+        (0..(PROP_NAMES.len() - 1))
             .map(|i| {
                 let v = f.prop(i);
                 format!("{}={}", PROP_NAMES[i], if v.is_empty() { "(none)" } else { v })
@@ -921,6 +971,9 @@ pub fn host_choose(
     };
     let f = host_read(props_file, root).map_err(|_| format!("cannot read the property file {props_file}"))?;
     if let Some(e) = named {
+        if e.name == "galaxy-a37" && host_match(&f).map(|(h, _)| h.name) != Some(e.name) {
+            return Err("galaxy-a37 requires SM-A376B or SM-A376B/DS, a37x, s5e8845, erd8845 and A376B…BZK1".into());
+        }
         return Ok((Some(e), f, format!("host-device={} (forced)", e.name)));
     }
     Ok(match host_match(&f) {

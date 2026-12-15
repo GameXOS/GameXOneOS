@@ -1,0 +1,235 @@
+name: A37 BZK1 hosted runtime and rooted APK test
+on:
+  push:
+    branches: [a37-bzk1-hosted-16]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: 0.0.0-a37
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_RELEASE_DEBUG: '0'
+      SETUP_QEMU: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Cache the pinned NDK
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 (Node 24)
+        with:
+          path: /usr/local/lib/android/sdk/ndk/28.2.13676358
+          key: ci-ndk-28.2.13676358
+      - name: Cache Rust toolchain
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 (Node 24)
+        with:
+          path: ~/.rustup
+          key: ci-rustup-${{ runner.os }}-stable-v1
+      - name: Cache Cargo dependencies and artifacts
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: |
+            tools/oneios-tool
+            runtime
+          shared-key: runtime-pkg
+      - name: Cache pinned references (virglrenderer, XnuPrelink)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 (Node 24)
+        with:
+          path: |
+            external/virglrenderer
+            external/XnuPrelink
+          key: ci-refs-a37-v1
+      - name: NDK 28.2.13676358, Rust targets and oneios-tool
+        run: .github/scripts/setup-build.sh
+      - name: Pinned references (virglrenderer for drm2kgsl, XnuPrelink for prelink kb)
+        # Without virglrenderer xnuhost and gpuctl build 2D-only; without XnuPrelink `build package` cannot stage lib/kb/.
+        run: |
+          set -euo pipefail
+          scripts/setup/get-references.sh virglrenderer XnuPrelink
+          test -f external/virglrenderer/src/drm/drm2kgsl/drm2kgsl_renderer.c || { echo "virglrenderer checkout has no drm2kgsl"; exit 1; }
+          test -d external/XnuPrelink/fixtures || { echo "XnuPrelink checkout has no fixtures"; exit 1; }
+      - name: Verify A37 hardware selection and manifest
+        run: |
+          set -euo pipefail
+          sh scripts/port/test-verify-host.sh
+          cargo test --locked --manifest-path tools/oneios-tool/Cargo.toml -p oneios-phone --lib
+          tools/oneios-tool/target/release/oneios-tool devices --json | cmp devices.json -
+          jq -e 'any(.devices[]; .name=="galaxy-a37" and .images==["20F66"] and .takeover==false)' devices.json
+      - name: Package tests (Apple-file refusals, reproducibility, manifest and kb staging)
+        run: runtime/package/test.sh
+      - name: Stage both pinned kernels and the verified guest plug-ins
+        run: .github/scripts/stage-release-runtime.sh out/ci-release-inputs
+      - name: Package (refuses Apple files and what Android cannot load)
+        run: tools/oneios-tool/target/release/oneios-tool build package "$VERSION"
+      - name: The package's xnuhost and gpuctl have drm2kgsl
+        run: |
+          set -euo pipefail
+          d=$(mktemp -d); zstd -dc out/release/oneios-runtime-$VERSION-arm64.tar.zst | tar -x -C "$d"
+          for b in bin/xnuhost bin/gpuctl; do
+            if strings "$d/$b" | grep -q 'this build has no drm2kgsl'; then echo "$b was built without drm2kgsl"; exit 1; fi
+          done
+      - name: Android can load the package's libraries and dynamic helpers
+        run: |
+          set -euo pipefail
+          d=$(mktemp -d); zstd -dc out/release/oneios-runtime-$VERSION-arm64.tar.zst | tar -x -C "$d"
+          runtime/package/elf-check.sh "$d"
+      - name: Verify the full runtime package and checksum
+        run: |
+          set -euo pipefail
+          pkg="oneios-runtime-$VERSION-arm64.tar.zst"
+          (cd out/release && sha256sum -c "$pkg.sha256")
+          .github/scripts/check-release-runtime.sh "out/release/$pkg" "$VERSION" "$GITHUB_SHA"
+      - name: The phone's oneios-tool is the package's bin/oneios-tool, stripped, with its .sha256
+        run: .github/scripts/check-phone-tool.sh "$VERSION"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: oneios-runtime
+          path: |
+            out/release/*.tar.zst
+            out/release/*.sha256
+            out/release/*.runtime.json
+            out/release/oneios-tool-*-android-arm64
+          if-no-files-found: error
+          retention-days: 14
+
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    permissions:
+      contents: read
+      packages: read   # tribalfs' Maven packages
+    outputs:
+      file: ${{ steps.apk.outputs.file }}
+      sha256: ${{ steps.apk.outputs.sha256 }}
+      version_name: ${{ steps.apk.outputs.version_name }}
+      version_code: ${{ steps.apk.outputs.version_code }}
+      fork_commit: ${{ steps.fork.outputs.commit }}
+      fork_branch: ${{ steps.fork.outputs.branch }}
+      packages_token: ${{ steps.apk.outputs.packages_token }}
+      signed_with: ${{ steps.apk.outputs.signed_with }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The fork at the pinned revision (app/)
+        id: fork
+        run: |
+          set -euo pipefail
+          git submodule update --init app
+          branch=$(git config -f .gitmodules submodule.app.branch)
+          commit=$(git -C app rev-parse HEAD)
+          pinned=$(git ls-tree HEAD app | awk '{print $3}')
+          echo "app/: $(git config -f .gitmodules submodule.app.url) branch $branch at $commit (recorded in OneiOS: $pinned)"
+          { echo "branch=$branch"; echo "commit=$commit"; } >> "$GITHUB_OUTPUT"
+      - name: Use the A37 device catalog for this branch
+        run: |
+          python3 - <<'PYAPP'
+          from pathlib import Path
+          for p in Path("app/app-android").rglob("*.kt"):
+              s=p.read_text()
+              t=s.replace("akshaynexus/OneiOS/main/devices.json", "GeniusVideoGamer2/OneiOS/a37-bzk1-hosted-16/devices.json")
+              if t!=s:
+                  print(p)
+                  p.write_text(t)
+          PYAPP
+      - name: Which token reads tribalfs' packages
+        env:
+          RUN_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SECRET_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
+          SECRET_USER: ${{ secrets.GH_PACKAGES_USER }}
+        run: .github/scripts/packages-token.sh
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+      - name: Cache Android SDK platform 37 and build-tools 37.0.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 (Node 24)
+        with:
+          path: |
+            /usr/local/lib/android/sdk/platforms/android-37.0
+            /usr/local/lib/android/sdk/build-tools/37.0.0
+          key: ci-android-sdk-37.0-v1
+      - name: Android SDK platform 37
+        run: |
+          if [ ! -d "$ANDROID_HOME/platforms/android-37.0" ] || [ ! -d "$ANDROID_HOME/build-tools/37.0.0" ]; then
+            sdkmanager=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -n 1)
+            yes | "$sdkmanager" --licenses > /dev/null || true
+            "$sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"
+          fi
+      # One debug key for every run (the secret is set here and on the fork since 2026-11-22: secrets/oneios-debug.keystore of
+      # the build machine, which scripts/release/release.sh signs with too), so a new APK installs over the last one, whoever
+      # built it. Without the secret each run signs with a key of its own.
+      - name: Use a fresh debug key
+        run: echo "SIGNED_WITH=temporary debug key" >> "$GITHUB_ENV"
+      - name: Guest app (the in-guest app the full edition pins; a debug build for a debug host)
+        run: app/scripts/build-guest-manager.sh --debug
+      # Android's /system/bin/sh is mksh, and it counts in 32 bits. The script tests (TestShell, OneiosScriptTest)
+      # run under it too when it is installed.
+      - name: mksh for the script tests
+        run: sudo apt-get install -y --no-install-recommends mksh || echo "::warning::mksh could not be installed; the script tests run under dash only"
+      # The iOSOnAnd tracker key (report:write): without it the APK only offers "copy and open GitHub" and no report
+      # or opt-in telemetry reaches the tracker (scripts/release/release.sh refuses a keyless APK; CI warns).
+      - name: Unit tests and the debug APK (full edition, no packed sets)
+        timeout-minutes: 40
+        working-directory: app/app-android
+        run: timeout --signal=TERM --kill-after=30s 35m ./gradlew --parallel --build-cache --max-workers="$(nproc)" --console=plain --init-script "$GITHUB_WORKSPACE/.github/scripts/gradle-test-events.gradle" test assembleFullDebug
+      - name: Name the APK, its version
+        id: apk
+        run: |
+          set -euo pipefail
+          src=app/app-android/app/build/outputs/apk/full/debug/app-full-debug.apk
+          [ -s "$src" ] || { echo "::error::no $src"; exit 1; }
+          "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump badging "$src" > badging.txt
+          badging=$(sed -n 1p badging.txt)
+          echo "$badging"
+          vname=$(sed -n "s/.* versionName='\([^']*\)'.*/\1/p" <<< "$badging")
+          vcode=$(sed -n "s/.* versionCode='\([0-9]*\)'.*/\1/p" <<< "$badging")
+          [ -n "$vname" ] && [ -n "$vcode" ] || { echo "::error::no versionName or versionCode in the APK"; exit 1; }
+          grep -q "versionCode = $vcode\$" app/app-android/app/build.gradle.kts >/dev/null 2>&1 ||
+          [ "$vcode" -gt 143 ] || { echo "::error::the APK's versionCode $vcode did not grow past v0.1.10's 143 (the fork's build.gradle.kts reads the version from its git history now)"; exit 1; }
+          mkdir -p out/apk
+          out="OneOS-oneios-$vname-debug.apk"
+          cp "$src" "out/apk/$out"
+          ( cd out/apk && sha256sum "$out" > "$out.sha256" && cat "$out.sha256" )
+          {
+            echo "file=$out"; echo "sha256=$(cut -d' ' -f1 "out/apk/$out.sha256")"
+            echo "version_name=$vname"; echo "version_code=$vcode"
+            echo "packages_token=$PACKAGES_TOKEN_USED"; echo "signed_with=$SIGNED_WITH"
+          } >> "$GITHUB_OUTPUT"
+      - name: The APK carries no package set, no image and no firmware
+        run: .github/scripts/check-apk.sh "out/apk/${{ steps.apk.outputs.file }}" app/app-android/packages
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: oneos-apk
+          path: |
+            out/apk/*.apk
+            out/apk/*.apk.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Allow emulator access to KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Rooted Android emulator launch test
+        uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 15
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          script: bash scripts/port/a37-smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: A37-launch-results
+          path: |
+            launch.png
+            start.txt
+            crash.txt
+            app/app-android/app/build/reports/tests/
+          if-no-files-found: warn

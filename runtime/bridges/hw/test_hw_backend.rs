@@ -164,12 +164,12 @@ fn host_device() {
     );
     assert!(std::ptr::eq(host_find("GALAXY-A56").unwrap(), &t[7]) && host_find("pixel").is_none());
     assert!(std::ptr::eq(host_find("GALAXY-A55").unwrap(), &t[8]));
-    assert!(std::ptr::eq(host_find("XIAOMI-MI-A3").unwrap(), &t[9]));
-    assert!(std::ptr::eq(host_find("GALAXY-FLIP6").unwrap(), &t[10]));
-    assert!(std::ptr::eq(host_find("GALAXY-S23").unwrap(), &t[11]) && host_find("pixel").is_none());
+    assert!(std::ptr::eq(host_find("XIAOMI-MI-A3").unwrap(), &t[10]));
+    assert!(std::ptr::eq(host_find("GALAXY-FLIP6").unwrap(), &t[11]));
+    assert!(std::ptr::eq(host_find("GALAXY-S23").unwrap(), &t[12]) && host_find("pixel").is_none());
     assert_eq!(
         host_names(),
-        "galaxy-s24-ultra, galaxy-s25-ultra, galaxy-s25, galaxy-s25-plus, galaxy-s26-ultra, galaxy-s26, galaxy-s26-exynos, galaxy-a56, galaxy-a55, xiaomi-mi-a3, galaxy-flip6, galaxy-s23, galaxy-s22-plus, galaxy-a35"
+        "galaxy-s24-ultra, galaxy-s25-ultra, galaxy-s25, galaxy-s25-plus, galaxy-s26-ultra, galaxy-s26, galaxy-s26-exynos, galaxy-a56, galaxy-a55, galaxy-a37, xiaomi-mi-a3, galaxy-flip6, galaxy-s23, galaxy-s22-plus, galaxy-a35"
     );
 
     // Each known phone by its model (the phone gates' properties).
