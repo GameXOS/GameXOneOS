@@ -150,14 +150,17 @@ jobs:
           # Bundle the exact catalog from this checkout for the first offline launch.
           import shutil
           assets = Path("app/app-android/app/src/full/assets")
+          assets.mkdir(parents=True, exist_ok=True)
           shutil.copyfile("devices.json", assets / "gamexos-devices.json")
           p = Path("app/app-android/app/src/full/kotlin/com/fahadali/oneos/session/OneiosDevices.kt")
           before = "val r = OneiosHostDevices.resolve(fresh, cached?.first, staged?.first)"
-          after = """val bundled = runCatching { dirContext(app).assets.open("gamexos-devices.json").bufferedReader().use { it.readText() } }.getOrNull()
-        val resolved = OneiosHostDevices.resolve(fresh, cached?.first, staged?.first)
-        val r = if (resolved.source == OneiosHostDevices.Source.BUILT_IN && bundled != null) {
-            OneiosHostDevices.resolve(null, null, bundled).copy(source = OneiosHostDevices.Source.BUILT_IN)
-        } else resolved""".replace("dirContext(app)", "app.applicationContext")
+          after = "\n".join([
+              'val bundled = runCatching { app.applicationContext.assets.open("gamexos-devices.json").bufferedReader().use { it.readText() } }.getOrNull()',
+              '        val resolved = OneiosHostDevices.resolve(fresh, cached?.first, staged?.first)',
+              '        val r = if (resolved.source == OneiosHostDevices.Source.BUILT_IN && bundled != null) {',
+              '            OneiosHostDevices.resolve(null, null, bundled).copy(source = OneiosHostDevices.Source.BUILT_IN)',
+              '        } else resolved',
+          ])
           source = p.read_text()
           if source.count(before) != 1:
               raise SystemExit("Missing expected device resolver")
