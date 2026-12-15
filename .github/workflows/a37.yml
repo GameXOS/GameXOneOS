@@ -11,10 +11,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: a37-${{ github.ref }}
+  group: a37-${{ github.ref }}-${{ contains(github.event.head_commit.message, '[apk-only]') && 'apk' || 'full' }}
   cancel-in-progress: false
 jobs:
   runtime:
+    if: "!contains(github.event.head_commit.message, '[apk-only]')"
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -223,6 +224,48 @@ jobs:
               '',
           ])
           p.write_text(src[:match.end()] + test + src[match.end():])
+          # Keep the iOS image picker, staged-image guard and switch mode on the same host row.
+          p = model / "main" / base / "Oneios.kt"
+          sig = "object OneiosSystem {"
+          edit("main", "Oneios.kt", sig, sig + '''
+              fun a37Image(row: HostDeviceRow?): OneiosImageChoice? =
+                  if (row?.name == "galaxy-a37") OneiosImageChoice.IOS_16_5_A56 else null
+          
+              fun a37ImageError(row: HostDeviceRow?, build: String?): String? =
+                  if (a37Image(row) != null && build != a37Image(row)?.build)
+                      "Galaxy A37 requires iOS 16.5 (20F66). Choose Make iOS image or import a compatible image."
+                  else null
+          ''')
+          job = Path('app/app-android/app/src/full/kotlin/com/fahadali/oneos/session/OneiosJob.kt')
+          s = job.read_text()
+          def replace_once(old, new):
+              global s
+              if s.count(old) != 1:
+                  raise SystemExit(f"Unexpected OneiosJob.kt selector: {old}")
+              s = s.replace(old, new)
+          replace_once('    fun imageChoices(): List<OneiosImageChoice> =\n        OneiosImageChoice.choicesOf(choiceProfile ?: Profiles.resolve(android.os.Build.MODEL.orEmpty(), android.os.Build.DEVICE.orEmpty(), android.os.Build.SOC_MODEL.orEmpty()).profile)', '''    fun imageChoices(): List<OneiosImageChoice> {
+                  val model = android.os.Build.MODEL.orEmpty()
+                  val device = android.os.Build.DEVICE.orEmpty()
+                  val soc = android.os.Build.SOC_MODEL.orEmpty()
+                  OneiosSystem.a37Image(OneiosSystem.hostDeviceFor(null, model, soc, device))?.let { return listOf(it) }
+                  return OneiosImageChoice.choicesOf(choiceProfile ?: Profiles.resolve(model, device, soc).profile)
+              }''')
+          replace_once('val image = OneiosImageChoice.of(profile)', 'val image = OneiosSystem.a37Image(hostRow) ?: OneiosImageChoice.of(profile)')
+          replace_once('if (takeover && !OneiosSystem.takeoverOfferedOn(profile, hostRow))', '''val hostedImage = OneiosSystem.a37Image(hostRow)
+                      if (hostedImage != null) {
+                          OneiosSystem.a37ImageError(hostRow, readStatus(app).image?.build)?.let { throw Failed(it) }
+                      }
+                      val useTakeover = takeover && hostedImage == null
+                      if (useTakeover && !OneiosSystem.takeoverOfferedOn(profile, hostRow))''')
+          replace_once('OneiosSystem.switchArgs(BuildConfig.VERSION_CODE, takeover)', 'OneiosSystem.switchArgs(BuildConfig.VERSION_CODE, useTakeover)')
+          replace_once('if (takeover) "Switching to', 'if (useTakeover) "Switching to')
+          replace_once('state.status?.image?.version ?: OneiosImageChoice.of(profile).version', 'state.status?.image?.version ?: hostedImage?.version ?: OneiosImageChoice.of(profile).version')
+          job.write_text(s)
+          edit("test", "OneiosTest.kt", 'assertEquals(listOf("20F66"), row.images)', '''assertEquals(listOf("20F66"), row.images)
+                      assertEquals("20F66", OneiosSystem.a37Image(row)?.build)
+                      assertTrue(OneiosSystem.a37ImageError(row, "20F66") == null)
+                      assertTrue(OneiosSystem.a37ImageError(row, "24B156") != null)
+                      assertTrue(OneiosSystem.a37ImageError(row, null) != null)''')
           # Give this fork its own monotonically increasing versions, including workflow-only fixes.
           import os
           run = int(os.environ['GITHUB_RUN_NUMBER'])
