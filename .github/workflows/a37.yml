@@ -3,6 +3,11 @@ on:
   push:
     branches: [a37-bzk1-hosted-16]
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publish experimental A37 update after CI passes (requires stable signing key)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -165,6 +170,16 @@ jobs:
           if source.count(before) != 1:
               raise SystemExit("Missing expected device resolver")
           p.write_text(source.replace(before, after))
+          # Give this fork its own monotonically increasing versions, including workflow-only fixes.
+          import os
+          run = int(os.environ['GITHUB_RUN_NUMBER'])
+          gradle = Path('app/app-android/app/build.gradle.kts')
+          g = gradle.read_text()
+          for old, new in [('versionCode = 143 + commitsSinceBase', f'versionCode = {100000 + run}'), ('versionName = "0.5." + (14 + commitsSinceBase)', f'versionName = "0.6.{run}"')]:
+              if g.count(old) != 1:
+                  raise SystemExit(f'Missing expected version expression: {old}')
+              g = g.replace(old, new)
+          gradle.write_text(g)
           PYAPP
       - name: Which token reads tribalfs' packages
         env:
@@ -238,7 +253,7 @@ jobs:
           grep -q "versionCode = $vcode\$" app/app-android/app/build.gradle.kts >/dev/null 2>&1 ||
           [ "$vcode" -gt 143 ] || { echo "::error::the APK's versionCode $vcode did not grow past v0.1.10's 143 (the fork's build.gradle.kts reads the version from its git history now)"; exit 1; }
           mkdir -p out/apk
-          out="OneOS-oneios-$vname-debug.apk"
+          out="OneOS-$vname.apk"
           cp "$src" "out/apk/$out"
           ( cd out/apk && sha256sum "$out" > "$out.sha256" && cat "$out.sha256" )
           {
@@ -285,3 +300,51 @@ jobs:
             crash.txt
             app/app-android/app/build/reports/tests/
           if-no-files-found: warn
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_release && github.ref == 'refs/heads/a37-bzk1-hosted-16'
+    needs: [runtime, apk]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      APK: ${{ needs.apk.outputs.file }}
+      VNAME: ${{ needs.apk.outputs.version_name }}
+      VCODE: ${{ needs.apk.outputs.version_code }}
+      SIGNED_WITH: ${{ needs.apk.outputs.signed_with }}
+    steps:
+      - name: Require the configured stable signing key
+        run: test "$SIGNED_WITH" = 'GameXOS configured debug key'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: A37-BZK1-apk
+          path: dist/apk
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: oneios-runtime
+          path: dist/runtime
+      - name: Verify assets and prepare update metadata
+        run: |
+          set -euo pipefail
+          [[ "$VNAME" =~ ^0\.6\.[0-9]+$ && "$VCODE" =~ ^[0-9]+$ ]]
+          test "$APK" = "OneOS-$VNAME.apk"
+          (cd dist/apk && sha256sum -c "$APK.sha256")
+          (cd dist/runtime && sha256sum -c oneios-runtime-0.0.0-a37-arm64.tar.zst.sha256)
+          # Never replace an existing release or roll back to an older app version.
+          test "$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName | jq --arg tag "v$VNAME" '[.[] | select(.tagName == $tag)] | length')" = 0
+          latest=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName | jq -r '[.[].tagName | select(test("^v0[.]6[.][0-9]+$")) | split(".")[-1] | tonumber] | max // 0')
+          test "${VNAME##*.}" -gt "$latest"
+          jq -n --argjson versionCode "$VCODE" --arg versionName "$VNAME" \
+            --argjson bytes "$(stat -c %s "dist/apk/$APK")" \
+            --arg sha256 "$(sha256sum "dist/apk/$APK" | cut -d ' ' -f1)" \
+            --arg apk "https://github.com/GameXOS/OneiOS/releases/download/v$VNAME/$APK" \
+            '{versionCode:$versionCode,versionName:$versionName,bytes:$bytes,sha256:$sha256,apk:$apk}' > dist/update.json
+      - name: Publish validated experimental artifacts
+        run: |
+          set -euo pipefail
+          gh release create "v$VNAME" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "GameXOS A37 hosted experimental $VNAME" --draft \
+            --notes 'Hosted iOS 16.5 profile. CI package and rooted Android emulator app launch passed; real A37 guest boot, GPU, audio, camera and return remain unverified. Not native dualboot.' \
+            dist/update.json dist/apk/* dist/runtime/*
+          gh release edit "v$VNAME" --repo "$GITHUB_REPOSITORY" --draft=false --latest
