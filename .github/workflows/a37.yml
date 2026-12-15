@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
-      VERSION: 0.0.0-a37
+      VERSION: 0.0.0-a37.${{ github.run_number }}
       CARGO_INCREMENTAL: '0'
       CARGO_PROFILE_RELEASE_DEBUG: '0'
       SETUP_QEMU: '0'
@@ -297,7 +297,9 @@ jobs:
           path: |
             launch.png
             start.txt
+            restart.txt
             crash.txt
+            emulator-*.txt
             app/app-android/app/build/reports/tests/
           if-no-files-found: warn
 
@@ -313,6 +315,7 @@ jobs:
       VNAME: ${{ needs.apk.outputs.version_name }}
       VCODE: ${{ needs.apk.outputs.version_code }}
       SIGNED_WITH: ${{ needs.apk.outputs.signed_with }}
+      RUNTIME_VERSION: 0.0.0-a37.${{ github.run_number }}
     steps:
       - name: Require the configured stable signing key
         run: test "$SIGNED_WITH" = 'GameXOS configured debug key'
@@ -330,7 +333,7 @@ jobs:
           [[ "$VNAME" =~ ^0\.6\.[0-9]+$ && "$VCODE" =~ ^[0-9]+$ ]]
           test "$APK" = "OneOS-$VNAME.apk"
           (cd dist/apk && sha256sum -c "$APK.sha256")
-          (cd dist/runtime && sha256sum -c oneios-runtime-0.0.0-a37-arm64.tar.zst.sha256)
+          (cd dist/runtime && sha256sum -c "oneios-runtime-$RUNTIME_VERSION-arm64.tar.zst.sha256")
           # Never replace an existing release or roll back to an older app version.
           test "$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName | jq --arg tag "v$VNAME" '[.[] | select(.tagName == $tag)] | length')" = 0
           latest=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName | jq -r '[.[].tagName | select(test("^v0[.]6[.][0-9]+$")) | split(".")[-1] | tonumber] | max // 0')
