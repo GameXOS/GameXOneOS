@@ -53,6 +53,11 @@ jobs:
           scripts/setup/get-references.sh virglrenderer XnuPrelink
           test -f external/virglrenderer/src/drm/drm2kgsl/drm2kgsl_renderer.c || { echo "virglrenderer checkout has no drm2kgsl"; exit 1; }
           test -d external/XnuPrelink/fixtures || { echo "XnuPrelink checkout has no fixtures"; exit 1; }
+          # The pinned matcher has two filesets; kb packaging also requires this reviewed third fixture.
+          fixture=external/XnuPrelink/fixtures/fileset-26C5035r-symbols.json
+          curl --fail --silent --show-error --location --retry 3 -o "$fixture.tmp" https://raw.githubusercontent.com/UniXNU/XnuPrelink/0c290b5981a65d0e23fcceb2afec4b2b1c529fb0/fixtures/fileset-26C5035r-symbols.json
+          test "$(git hash-object "$fixture.tmp")" = 21551d0e5aadc048aa8547fc0a6bf3d1cb37fccf
+          mv "$fixture.tmp" "$fixture"
       - name: Verify A37 hardware selection and manifest
         run: |
           set -euo pipefail
@@ -125,16 +130,23 @@ jobs:
           pinned=$(git ls-tree HEAD app | awk '{print $3}')
           echo "app/: $(git config -f .gitmodules submodule.app.url) branch $branch at $commit (recorded in OneiOS: $pinned)"
           { echo "branch=$branch"; echo "commit=$commit"; } >> "$GITHUB_OUTPUT"
-      - name: Use the A37 device catalog for this branch
+      - name: Route device catalog and updates to GameXOS
         run: |
           python3 - <<'PYAPP'
           from pathlib import Path
-          for p in Path("app/app-android").rglob("*.kt"):
-              s=p.read_text()
-              t=s.replace("akshaynexus/OneiOS/main/devices.json", "GameXOS/OneiOS/a37-bzk1-hosted-16/devices.json")
-              if t!=s:
-                  print(p)
-                  p.write_text(t)
+          model = Path("app/app-android/core/model/src")
+          base = "kotlin/com/fahadali/oneos/core/model"
+          def edit(source, name, before, after):
+              p = model / source / base / name
+              s = p.read_text()
+              if before not in s:
+                  raise SystemExit(f"Missing expected upstream text in {p}: {before}")
+              p.write_text(s.replace(before, after))
+          edit("main", "Oneios.kt", 'const val REPO = "akshaynexus/OneiOS"', 'const val REPO = "GameXOS/OneiOS"')
+          edit("main", "OneiosHostDevices.kt", '$REPO/main/$REMOTE_PATH', '$REPO/a37-bzk1-hosted-16/$REMOTE_PATH')
+          edit("test", "OneiosTest.kt", "akshaynexus/OneiOS", "GameXOS/OneiOS")
+          for source, name in [("main", "AppUpdate.kt"), ("test", "AppUpdateTest.kt")]:
+              edit(source, name, "github.com/fahadalijaved/OneOS/releases/", "github.com/GameXOS/OneiOS/releases/")
           PYAPP
       - name: Which token reads tribalfs' packages
         env:
@@ -166,8 +178,21 @@ jobs:
       # One debug key for every run (the secret is set here and on the fork since 2026-11-22: secrets/oneios-debug.keystore of
       # the build machine, which scripts/release/release.sh signs with too), so a new APK installs over the last one, whoever
       # built it. Without the secret each run signs with a key of its own.
-      - name: Use a fresh debug key
-        run: echo "SIGNED_WITH=temporary debug key" >> "$GITHUB_ENV"
+      - name: Use the GameXOS signing key when configured
+        env:
+          KEYSTORE_B64: ${{ secrets.ONEIOS_DEBUG_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -n "$KEYSTORE_B64" ]; then
+            mkdir -p "$HOME/.android"
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$HOME/.android/debug.keystore"
+            chmod 600 "$HOME/.android/debug.keystore"
+            keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
+            echo "SIGNED_WITH=GameXOS configured debug key" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No stable signing key: this APK is for testing, not in-place updates."
+            echo "SIGNED_WITH=temporary debug key" >> "$GITHUB_ENV"
+          fi
       - name: Guest app (the in-guest app the full edition pins; a debug build for a debug host)
         run: app/scripts/build-guest-manager.sh --debug
       # Android's /system/bin/sh is mksh, and it counts in 32 bits. The script tests (TestShell, OneiosScriptTest)
