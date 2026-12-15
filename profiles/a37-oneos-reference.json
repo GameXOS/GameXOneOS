@@ -1,0 +1,29 @@
+{
+  "source": "OneOS-main.zip",
+  "sha256": "b2edddda01c83c7b2a328dbb132e4726b8bb2c07d0a296c3212d0b7edc94e127",
+  "license": "Apache-2.0",
+  "source_paths": [
+    "docs/devices.json",
+    "app-android/core/model/src/main/kotlin/com/fahadali/oneos/core/model/Profiles.kt",
+    "app-android/core/model/src/test/kotlin/com/fahadali/oneos/core/model/ProfilesTest.kt"
+  ],
+  "model_prefix": "SM-A376",
+  "observed_model": "SM-A376B",
+  "device": "a37x",
+  "soc": "s5e8845",
+  "vendor_api": 34,
+  "kernel_series": "6.1",
+  "panel": "1080x2340",
+  "refresh_hz": [
+    60,
+    120
+  ],
+  "touch": "sec_touchscreen",
+  "density": 450,
+  "cpu": [
+    "Cortex-A55",
+    "Cortex-A78"
+  ],
+  "android_guest_tested": false,
+  "ios_guest_tested": false
+}

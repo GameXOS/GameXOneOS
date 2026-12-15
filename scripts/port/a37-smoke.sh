@@ -14,10 +14,24 @@ collect() {
   exit "$status"
 }
 trap collect EXIT
-adb root
-adb wait-for-device
-test "$(adb shell id -u | tr -d '\r')" = 0
+# adb root may briefly close the transport while adbd restarts.
+# Only perform this test on the isolated Android virtual device.
+timeout 30 adb wait-for-device
 test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+root_ok=0
+for attempt in 1 2 3 4 5; do
+  if timeout 20 adb wait-for-device && uid=$(timeout 10 adb shell id -u | tr -d '\r') && [[ "$uid" == 0 ]]; then
+    root_ok=1
+    break
+  fi
+  echo "Emulator root transport attempt $attempt"
+  timeout 15 adb root || true
+  sleep 3
+done
+if [[ "$root_ok" != 1 ]]; then
+  timeout 20 adb wait-for-device
+  test "$(timeout 10 adb shell id -u | tr -d '\r')" = 0
+fi
 test "$(adb shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
 apk=$(find out/apk -name '*.apk' -print -quit)
 test -s "$apk"
