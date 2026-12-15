@@ -127,7 +127,7 @@ jobs:
           from pathlib import Path
           for p in Path("app/app-android").rglob("*.kt"):
               s=p.read_text()
-              t=s.replace("akshaynexus/OneiOS/main/devices.json", "GeniusVideoGamer2/OneiOS/a37-bzk1-hosted-16/devices.json")
+              t=s.replace("akshaynexus/OneiOS/main/devices.json", "GameXOS/OneiOS/a37-bzk1-hosted-16/devices.json")
               if t!=s:
                   print(p)
                   p.write_text(t)
