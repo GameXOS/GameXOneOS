@@ -147,6 +147,21 @@ jobs:
           edit("test", "OneiosTest.kt", "akshaynexus/OneiOS", "GameXOS/OneiOS")
           for source, name in [("main", "AppUpdate.kt"), ("test", "AppUpdateTest.kt")]:
               edit(source, name, "github.com/fahadalijaved/OneOS/releases/", "github.com/GameXOS/OneiOS/releases/")
+          # Bundle the exact catalog from this checkout for the first offline launch.
+          import shutil
+          assets = Path("app/app-android/app/src/full/assets")
+          shutil.copyfile("devices.json", assets / "gamexos-devices.json")
+          p = Path("app/app-android/app/src/full/kotlin/com/fahadali/oneos/session/OneiosDevices.kt")
+          before = "val r = OneiosHostDevices.resolve(fresh, cached?.first, staged?.first)"
+          after = """val bundled = runCatching { dirContext(app).assets.open("gamexos-devices.json").bufferedReader().use { it.readText() } }.getOrNull()
+        val resolved = OneiosHostDevices.resolve(fresh, cached?.first, staged?.first)
+        val r = if (resolved.source == OneiosHostDevices.Source.BUILT_IN && bundled != null) {
+            OneiosHostDevices.resolve(null, null, bundled).copy(source = OneiosHostDevices.Source.BUILT_IN)
+        } else resolved""".replace("dirContext(app)", "app.applicationContext")
+          source = p.read_text()
+          if source.count(before) != 1:
+              raise SystemExit("Missing expected device resolver")
+          p.write_text(source.replace(before, after))
           PYAPP
       - name: Which token reads tribalfs' packages
         env:
@@ -230,6 +245,11 @@ jobs:
           } >> "$GITHUB_OUTPUT"
       - name: The APK carries no package set, no image and no firmware
         run: .github/scripts/check-apk.sh "out/apk/${{ steps.apk.outputs.file }}" app/app-android/packages
+      - name: Verify APK includes the exact offline A37 catalog
+        run: |
+          set -euo pipefail
+          unzip -p "out/apk/${{ steps.apk.outputs.file }}" assets/gamexos-devices.json | cmp devices.json -
+          jq -e 'any(.devices[]; .name=="galaxy-a37" and .takeover==false and .tested==false)' devices.json
       - name: Allow emulator access to KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
