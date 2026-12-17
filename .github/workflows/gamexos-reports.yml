@@ -1,0 +1,109 @@
+name: GameXOS Reports Bot
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/gamexos-reports.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '*/5 * * * *'
+permissions: {}
+concurrency:
+  group: gamexos-reports-bot
+  cancel-in-progress: false
+jobs:
+  reports:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      TELEGRAM_REPORTS_BOT_TOKEN: ${{ secrets.TELEGRAM_REPORTS_BOT_TOKEN }}
+      REPORT_GROUP: '@gamexoschat'
+    steps:
+      - name: Verify bot and process private reports
+        run: |
+          python3 - <<'PY'
+          import json, os, re, time, urllib.request
+          token=os.environ.get("TELEGRAM_REPORTS_BOT_TOKEN")
+          if not token:
+              raise SystemExit("Missing TELEGRAM_REPORTS_BOT_TOKEN repository secret.")
+          def tg(method,**data):
+              try:
+                  req=urllib.request.Request("https://api.telegram.org/bot"+token+"/"+method,data=json.dumps(data).encode(),headers={"Content-Type":"application/json"})
+                  with urllib.request.urlopen(req,timeout=12) as response:
+                      result=json.load(response)
+                  if not result.get("ok"): raise RuntimeError()
+                  return result["result"]
+              except Exception as exc:
+                  raise RuntimeError("Telegram "+method+" failed: "+type(exc).__name__) from None
+          group=os.environ["REPORT_GROUP"]
+          repo="https://github.com/GameXOS/OneiOS"
+          def send(chat,text,buttons=None):
+              data={"chat_id":chat,"text":text,"link_preview_options":{"is_disabled":True}}
+              if buttons: data["reply_markup"]={"inline_keyboard":[[{"text":label,"url":url}] for label,url in buttons]}
+              return tg("sendMessage",**data)
+          commands={"start":"Welcome","report":"How to report a bug","submit":"Publish an anonymous technical report","issues":"GitHub issue tracker","help":"Available commands"}
+          instructions=("Report a GameXOS bug\n\n"
+              "To publish a short technical report to the public @gamexoschat group, send:\n"
+              "/submit SM-A376B | Experimental 3 | Settings crashes when opened\n\n"
+              "Replace the example with your device model, version and issue. "
+              "By using /submit, you agree to publish that text in the group. "
+              "Do not include personal information, accounts, serial numbers, contact details, URLs, or private logs. "
+              "Your Telegram name and ID are not included. Reports are not guaranteed to be fully anonymous.")
+          try:
+              tg("getMe")
+              if tg("getWebhookInfo").get("url"):
+                  raise RuntimeError("Existing webhook detected. Polling was not started.")
+              tg("setMyCommands",commands=[{"command":k,"description":v} for k,v in commands.items()])
+              print("Reports bot token verified and commands configured.")
+          except RuntimeError as e:
+              raise SystemExit(str(e))
+          counts={}
+          posted=0
+          offset=None
+          deadline=time.monotonic()+110
+          for _ in range(25):
+              if time.monotonic()>deadline: break
+              params={"timeout":0,"limit":1,"allowed_updates":["message"]}
+              if offset is not None: params["offset"]=offset
+              updates=tg("getUpdates",**params)
+              if not updates: break
+              u=updates[0]
+              m=u.get("message",{})
+              chat=m.get("chat",{})
+              text=m.get("text","")
+              if chat.get("type")=="private" and text.startswith("/"):
+                  chat_id=chat["id"]
+                  cmd,_,arg=text.partition(" ")
+                  cmd=cmd.split("@")[0].lower()
+                  if cmd in ("/start","/help","/report"):
+                      send(chat_id,"Welcome to GameXOS Reports Bot!\n\n"+instructions,[("GitHub issues",repo+"/issues")])
+                  elif cmd=="/issues":
+                      send(chat_id,"View or open issues on GitHub. Review what you share; issues are public.",[("GitHub issues",repo+"/issues")])
+                  elif cmd=="/submit":
+                      parts=[p.strip() for p in arg.split("|",2)]
+                      valid=len(parts)==3 and all(parts)
+                      if valid:
+                          model,version,issue=parts
+                          valid=bool(re.fullmatch(r"[A-Za-z0-9 .+()/-]{2,48}",model) and re.fullmatch(r"[A-Za-z0-9 .+()_-]{1,40}",version) and 10<=len(issue)<=600)
+                          valid=valid and not re.search(r"(?i)https?://|www\.|t\.me/|@|\d{7,}|(?:\+?\d[ .()-]*){8,}",arg)
+                          valid=valid and not any(ord(c)<32 for c in arg)
+                      if not valid:
+                          send(chat_id,"Use the required format and remove contact details, links, private identifiers and logs.\n\n"+instructions)
+                      elif counts.get(chat_id,0)>=2 or posted>=10:
+                          send(chat_id,"Report limit reached for this check. Please try again later.")
+                      else:
+                          report="New GameXOS bug report\n\nDevice: "+model+"\nVersion: "+version+"\nIssue: "+issue+"\n\nCommunity-submitted report; not yet verified."
+                          try:
+                              send(group,report)
+                          except RuntimeError:
+                              send(chat_id,"The report could not be posted. The reports bot may need permission to send messages in @gamexoschat.")
+                          else:
+                              posted+=1
+                              counts[chat_id]=counts.get(chat_id,0)+1
+                              send(chat_id,"Your technical report was published to @gamexoschat. Thank you!")
+                  else:
+                      send(chat_id,"Use /report for instructions.")
+              offset=u["update_id"]+1
+          if offset is not None:
+              tg("getUpdates",offset=offset,timeout=0,limit=1,allowed_updates=["message"])
+          print("Report check complete. Reports published:",posted)
+          PY
