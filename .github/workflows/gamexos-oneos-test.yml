@@ -50,6 +50,9 @@ jobs:
       - name: Build guest manager
         working-directory: upstream-oneos
         run: bash scripts/build-guest-manager.sh --debug
+      - name: Regenerate GameXOS model snapshots
+        working-directory: upstream-oneos/app-android
+        run: bash gradlew --no-daemon --console=plain :core:model:test --tests '*GameXOSGenerateSnapshotsTest'
       - name: Model tests and full APK
         working-directory: upstream-oneos/app-android
         run: bash gradlew --no-daemon --console=plain :core:model:test :app:assembleFullDebug
