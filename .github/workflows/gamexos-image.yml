@@ -1,0 +1,57 @@
+name: GameXOS Android 17 image candidate
+on:
+  workflow_dispatch:
+  push:
+    branches: [port/gamexos-android17-a37]
+    paths:
+      - 'gamexos-image/**'
+      - '.github/workflows/gamexos-image.yml'
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash -n gamexos-image/build-image.sh
+      - run: |
+          echo 'Source workflow syntax checked. This is not an image build.'
+          echo 'A trusted Linux runner and verified input archive are required.'
+  image:
+    if: github.repository == 'GameXOS/OneiOS' && github.ref == 'refs/heads/port/gamexos-android17-a37' && vars.GAMEXOS_AOSP_RUNNER_READY == 'true'
+    needs: preflight
+    runs-on: [self-hosted, linux, x64, gamexos-aosp]
+    timeout-minutes: 1440
+    env:
+      REVIEW_ARCHIVE: ${{ vars.GAMEXOS_REVIEW_ARCHIVE }}
+      BUILD_VOLUME: ${{ vars.GAMEXOS_BUILD_VOLUME }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and verify candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${REVIEW_ARCHIVE:?Set GAMEXOS_REVIEW_ARCHIVE to the trusted local archive path}"
+          : "${BUILD_VOLUME:?Set GAMEXOS_BUILD_VOLUME to the build volume}"
+          mkdir -p "$BUILD_VOLUME"
+          WORK="$(mktemp -d "$BUILD_VOLUME/gamexos.XXXXXXXX")"
+          mkdir -p "$GITHUB_WORKSPACE/image-output"
+          bash gamexos-image/build-image.sh "$REVIEW_ARCHIVE" "$WORK" "$GITHUB_WORKSPACE/image-output" 2>&1 | tee "$GITHUB_WORKSPACE/image-output/build.log"
+      - name: Upload verified candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: GameXOS-A37-Android17-image-candidate
+          path: |
+            image-output/GameXOS.img.gz
+            image-output/SHA256SUMS
+            image-output/image-info.txt
+            image-output/aosp-manifest.xml
+          if-no-files-found: error
+          compression-level: 0
+      - name: Preserve build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: GameXOS-image-build-log
+          path: image-output/build.log
+          if-no-files-found: ignore
