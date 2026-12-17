@@ -35,7 +35,7 @@ s=once(s,"        if (view != null && com.fahadali.oneos.session.SessionPrefs.ne
 s=once(s,"override fun getItemCount() = Int.MAX_VALUE","override fun getItemCount() = entries.size")
 s=once(s,"val entry = entries[position % entries.size]","val entry = entries[position]")
 s=once(s,"            val family = CarouselSelection.family(ctx)\n            val selected = entries.indexOfFirst { it.image?.family == family }.takeIf { it >= 0 } ?: 2\n            val target = Int.MAX_VALUE / 2 - (Int.MAX_VALUE / 2 % entries.size) + selected","            val target = entries.indexOfFirst { it.image?.family == CarouselSelection.family(ctx) }.coerceAtLeast(0)")
-s=once(s,"if (entry.art != 0) bindArtwork(entry.art) else bind(image)","if (image.id == Images.ID_LINEAGE) bindGameXOSAnimation() else if (entry.art != 0) bindArtwork(entry.art) else bind(image)")
+s=once(s,"if (entry.art != 0) bindArtwork(entry.art) else bind(image)","if (image?.id == Images.ID_LINEAGE) bindGameXOSAnimation() else if (entry.art != 0) bindArtwork(entry.art) else bind(image)")
 # Full-width item with its existing margin, no duplicated adjacent cards.
 a=s.index("        val widthLimit = if (newLook)",s.index("private fun cardSize"))
 b=s.index("        val width = ",a)
@@ -46,6 +46,7 @@ s=once(s,"val side = cardSideMargin()","val side = maxOf(cardSideMargin(), (caro
 s=once(s,"marginStart = cardSideMargin(); marginEnd = cardSideMargin()","marginStart = maxOf(cardSideMargin(), (carousel.width - width) / 2); marginEnd = marginStart")
 s=once(s,"manager.scrollToPositionWithOffset(target, (carousel.width - width - 2 * cardSideMargin()) / 2)","manager.scrollToPositionWithOffset(target, 0)")
 s=once(s,"manager.scrollToPositionWithOffset(selected, (carousel.width - width - 2 * cardSideMargin()) / 2)","manager.scrollToPositionWithOffset(selected, 0)")
+s=once(s,"p?.choice(image?.id.orEmpty())?.tested == true -> R.string.catalog_optimised","false -> R.string.catalog_optimised // Both derivative UI combinations are experimental.")
 p.write_text(s)
 p=ui/"OsArtworkView.kt"
 s=p.read_text()
