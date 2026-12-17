@@ -23,7 +23,7 @@ end=s.index("        currentEntries = entries",start)
 s=s[:start]+'''        // GameXOS only. A missing profile remains unsupported; never offer another image
         // or change the upstream profile, image hash, package set or launch checks.
         val lineage = Images.LINEAGE24
-        val color = Images.FIND_X9U_IN_1105
+        val color = if (available.any { it.id == Images.ID_OXYGEN17_PAD }) Images.OXYGEN17_PAD else Images.FIND_X9U_IN_1105
         val entries = listOf(
             CatalogEntry("GameXOS · LineageOS", lineage, R.drawable.os_lineage, available.any { it.id == lineage.id }),
             CatalogEntry("GameXOS · ColorOS 17", color, R.drawable.os_coloros, available.any { it.id == color.id })
@@ -34,7 +34,7 @@ s=once(s,"newLook = com.fahadali.oneos.session.SessionPrefs.newLook(view.context
 s=once(s,"        if (view != null && com.fahadali.oneos.session.SessionPrefs.newLook(requireContext()) != newLook) { requireActivity().recreate(); return }","        // The GameXOS card uses one fixed layout in both interface styles.")
 s=once(s,"override fun getItemCount() = Int.MAX_VALUE","override fun getItemCount() = entries.size")
 s=once(s,"val entry = entries[position % entries.size]","val entry = entries[position]")
-s=once(s,"            val family = CarouselSelection.family(ctx)\n            val selected = entries.indexOfFirst { it.image?.family == family }.takeIf { it >= 0 } ?: 2\n            val target = Int.MAX_VALUE / 2 - (Int.MAX_VALUE / 2 % entries.size) + selected","            val target = entries.indexOfFirst { it.image?.family == CarouselSelection.family(ctx) }.coerceAtLeast(0)")
+s=once(s,"            val family = CarouselSelection.family(ctx)\n            val selected = entries.indexOfFirst { it.image?.family == family }.takeIf { it >= 0 } ?: 2\n            val target = Int.MAX_VALUE / 2 - (Int.MAX_VALUE / 2 % entries.size) + selected","            val target = entries.indexOfFirst { it.supported && it.image?.family == CarouselSelection.family(ctx) }.takeIf { it >= 0 } ?: entries.indexOfFirst { it.supported }.coerceAtLeast(0)")
 s=once(s,"if (entry.art != 0) bindArtwork(entry.art) else bind(image)","if (image?.id == Images.ID_LINEAGE) bindGameXOSAnimation() else if (entry.art != 0) bindArtwork(entry.art) else bind(image)")
 # Full-width item with its existing margin, no duplicated adjacent cards.
 a=s.index("        val widthLimit = if (newLook)",s.index("private fun cardSize"))

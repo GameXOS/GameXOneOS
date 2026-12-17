@@ -4,6 +4,9 @@ on:
   push:
     branches: [port/gamexos-dual-preview]
     paths: ['gamexos-dual/**', '.github/workflows/gamexos-dual.yml']
+concurrency:
+  group: gamexos-dual-preview-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
   packages: read
@@ -29,7 +32,7 @@ jobs:
         with:
           packages: 'platforms;android-37.0 build-tools;37.0.0'
           log-accepted-android-sdk-licenses: false
-      - name: Reuse verified System 4 and stock ColorOS profile
+      - name: Reuse verified System 4 and stock phone/tablet ColorOS profiles
         run: |
           set -euo pipefail
           sudo apt-get update -qq
