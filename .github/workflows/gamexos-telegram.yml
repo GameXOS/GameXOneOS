@@ -2,7 +2,11 @@ name: GameXOS Telegram announcements
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/gamexos-telegram.yml']
+  release:
+    types: [published]
+  workflow_run:
+    workflows: ['build and release', 'GameXOS Experimental 3', 'GameXOS Experimental 3 single animated card APK', 'GameXOS OneOS A37 test APK and image release']
+    types: [completed]
   workflow_dispatch:
   schedule:
     - cron: '*/15 * * * *'
@@ -50,6 +54,12 @@ jobs:
           if chat["type"]=="channel" and member["status"]=="administrator" and not member.get("can_post_messages"):
               raise SystemExit("Channel requires Post Messages permission.")
           print("Bot account and destination administrator status verified.")
+          if os.environ["GITHUB_EVENT_NAME"]=="push":
+              event=json.load(open(os.environ["GITHUB_EVENT_PATH"]))
+              commit=event.get("head_commit") or {}
+              if not event.get("deleted") and commit:
+                  title=commit.get("message","").split("\n")[0][:250]
+                  tg("sendMessage",chat_id=os.environ["TELEGRAM_CHANNEL"],text="New GameXOS push\nBranch: "+event["ref"].removeprefix("refs/heads/")+"\nCommit: "+title+"\n"+commit["url"],link_preview_options={"is_disabled":True})
           commands={"start":"Welcome and menu","download":"Latest matching APK and image","devices":"Supported devices","updates":"Recent releases","status":"Latest build status","report":"Report a problem","help":"Show commands"}
           tg("setMyCommands",commands=[{"command":k,"description":v} for k,v in commands.items()])
           items=request("https://api.github.com/repos/GameXOS/OneiOS/releases?per_page=50",headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"]})
