@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 5
     env:
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-      TELEGRAM_CHANNEL: '@gamexos'
+      TELEGRAM_CHANNEL: '@gamexoschat'
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Verify bot and channel permissions; find matching release
@@ -42,9 +42,14 @@ jobs:
               return r["result"]
           me=tg("getMe")
           member=tg("getChatMember",chat_id=os.environ["TELEGRAM_CHANNEL"],user_id=me["id"])
-          if member["status"] not in ("administrator","creator") or (member["status"]=="administrator" and not member.get("can_post_messages")):
-              raise SystemExit("Add the bot as @gamexos administrator with Post Messages permission.")
-          print("Bot account and channel posting permission verified.")
+          chat=tg("getChat",chat_id=os.environ["TELEGRAM_CHANNEL"])
+          if chat["type"] not in ("group","supergroup","channel"):
+              raise SystemExit("Expected a Telegram group or channel.")
+          if member["status"] not in ("administrator","creator"):
+              raise SystemExit("Add the bot as @gamexoschat administrator.")
+          if chat["type"]=="channel" and member["status"]=="administrator" and not member.get("can_post_messages"):
+              raise SystemExit("Channel requires Post Messages permission.")
+          print("Bot account and destination administrator status verified.")
           commands={"start":"Welcome and menu","download":"Latest matching APK and image","devices":"Supported devices","updates":"Recent releases","status":"Latest build status","report":"Report a problem","help":"Show commands"}
           tg("setMyCommands",commands=[{"command":k,"description":v} for k,v in commands.items()])
           items=request("https://api.github.com/repos/GameXOS/OneiOS/releases?per_page=50",headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"]})
@@ -74,8 +79,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .telegram-announcement-state
-          key: gamexos-telegram-v1-${{ steps.release.outputs.key }}
-          restore-keys: gamexos-telegram-v1-
+          key: gamexos-telegram-chat-v2-${{ steps.release.outputs.key }}
+          restore-keys: gamexos-telegram-chat-v2-
       - name: Announce a new matching release
         if: steps.release.outputs.key != 'none' && steps.state.outputs.cache-hit != 'true'
         env:
@@ -85,8 +90,8 @@ jobs:
           import json, os, pathlib, urllib.request
           state=pathlib.Path(".telegram-announcement-state")
           release=json.load(open("/tmp/gamexos-release.json"))
-          if state.exists():
-              text="New GameXOS Experimental "+str(release["version"])+" release!\n\nCheck device compatibility and use the matching manager and system image. Experimental software."
+          if not state.exists() or state.read_text()!=os.environ["RELEASE_KEY"]:
+              text=("New " if state.exists() else "Current ")+"GameXOS Experimental "+str(release["version"])+" release!\n\nCheck device compatibility and use the matching manager and system image. Experimental software."
               data={"chat_id":os.environ["TELEGRAM_CHANNEL"],"text":text,"link_preview_options":{"is_disabled":True},"reply_markup":{"inline_keyboard":[[{"text":"Manager APK","url":release["apk"]}],[{"text":"System release and checksums","url":release["system"]}]]}}
               try:
                   req=urllib.request.Request("https://api.telegram.org/bot"+os.environ["TELEGRAM_BOT_TOKEN"]+"/sendMessage",data=json.dumps(data).encode(),headers={"Content-Type":"application/json"})
@@ -96,7 +101,7 @@ jobs:
                   raise SystemExit("Announcement failed: "+type(e).__name__) from None
               print("New release announced.")
           else:
-              print("Initial setup: existing release recorded without posting.")
+              print("Release already announced.")
           state.write_text(os.environ["RELEASE_KEY"])
           PY
       - name: Save announcement state
@@ -104,4 +109,4 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: .telegram-announcement-state
-          key: gamexos-telegram-v1-${{ steps.release.outputs.key }}
+          key: gamexos-telegram-chat-v2-${{ steps.release.outputs.key }}
