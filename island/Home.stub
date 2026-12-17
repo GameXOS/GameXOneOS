@@ -1,0 +1,4 @@
+package tr.gamex.mobile;
+public class Home extends android.app.Activity {
+ void controls(){} void build(){} void curtain(){} void ipa(){} void overlaySettings(){} void importFile(android.net.Uri u){}
+}

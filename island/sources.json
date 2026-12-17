@@ -1,0 +1,14 @@
+{
+  "Island": [
+    "https://github.com/ajitpal/dynamic-island-android/releases/download/v2.4.2/DynamicIsland-v2.4.2.apk",
+    "6d74e13f6e76e07a45ec666f238958e952df400724d3e57dbf47fbbadb9791ef"
+  ],
+  "Chronotif": [
+    "https://github.com/nagarete/chronotif/releases/download/v0.4.0/chronotif-v0.4.0.apk",
+    "94486a89dd20071d0c0d48e744f564a2c612f7cdf09e9bad24a1ba0e968dbcb1"
+  ],
+  "ZFL": [
+    "https://github.com/nihmadev/ZFL-Launcher/releases/download/v0.3.0/ZFL-Launcher-0.3.0.apk",
+    "747eab7f0d4bd9823fdf7f9581681d543c647297ea642cb8d2d13a5b3fa437fc"
+  ]
+}

@@ -9,7 +9,8 @@ for tool in aapt2 d8 zipalign apksigner; do test -x "$TOOLS/$tool"; done
 test -f "$JAR"
 rm -rf build
 mkdir -p build/classes build/dex build/output
-javac -encoding UTF-8 -source 8 -target 8 -classpath "$JAR" -d build/classes src/tr/gamex/suite/MainActivity.java
+if [ -n "${ECJ:-}" ]; then compiler=(java -jar "$ECJ" -8 -proc:none); else compiler=(javac -encoding UTF-8 -source 8 -target 8); fi
+"${compiler[@]}" -classpath "$JAR" -d build/classes src/tr/gamex/suite/MainActivity.java
 find build/classes -name '*.class' -print0 | xargs -0 "$TOOLS/d8" --min-api 29 --lib "$JAR" --output build/dex
 KEY="${GAMEXOS_KEYSTORE:-$HOME/.android/debug.keystore}"
 mkdir -p "$(dirname "$KEY")"
@@ -20,7 +21,7 @@ while IFS='|' read -r id label file color symbol; do
   work="build/$id"
   mkdir -p "$work/res/drawable"
   cat > "$work/AndroidManifest.xml" <<EOF
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="tr.gamex.apps.$id" android:versionCode="1" android:versionName="0.1">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="tr.gamex.apps.$id" android:versionCode="2" android:versionName="0.2">
 <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34"/>
 <uses-permission android:name="android.permission.INTERNET"/>
 <queries><package android:name="tr.gamex.mobile"/></queries>
@@ -35,6 +36,7 @@ EOF
 <path android:fillColor="#FFFFFF" android:pathData="$symbol"/>
 </vector>
 EOF
+  cp ../island/res/drawable/gx.xml "$work/res/drawable/icon.xml"
   "$TOOLS/aapt2" compile --dir "$work/res" -o "$work/res.zip"
   "$TOOLS/aapt2" link -I "$JAR" --manifest "$work/AndroidManifest.xml" -o "$work/base.apk" "$work/res.zip"
   (cd build/dex && zip -q "../$id/base.apk" classes*.dex)

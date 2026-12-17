@@ -1,0 +1,21 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="tr.gamex.mobile" android:versionCode="7" android:versionName="0.7">
+<uses-sdk android:minSdkVersion="31" android:targetSdkVersion="35"/>
+<uses-permission android:name="android.permission.INTERNET"/>
+<uses-permission android:name="android.permission.SET_WALLPAPER"/>
+<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+<uses-permission android:name="android.permission.VIBRATE"/>
+<uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"/>
+<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+<queries><package android:name="com.ajit.dynamicisland"/><package android:name="app.chronotif"/><package android:name="com.fahadali.oneos"/><package android:name="com.zfl.launcher"/><package android:name="org.lineageos.setupwizard"/><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
+<application android:icon="@drawable/gx" android:label="GameXOS Ayarları" android:theme="@android:style/Theme.Holo.NoActionBar" android:allowBackup="false" android:usesCleartextTraffic="false">
+<activity android:name="org.touchhle.android.MainActivity" android:process=":ipa" android:exported="false" android:configChanges="locale|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation" android:theme="@android:style/Theme.NoTitleBar.Fullscreen"/>
+<activity android:name=".Home" android:exported="false" android:launchMode="singleTask"/>
+<activity android:name=".Hub" android:exported="true">
+<intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><data android:scheme="content" android:mimeType="application/x-itunes-ipa"/><data android:mimeType="application/x-ipa"/></intent-filter>
+<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><data android:scheme="content" android:host="*" android:pathPattern=".*\\.ipa" android:mimeType="*/*"/></intent-filter>
+</activity>
+<activity-alias android:name=".Center" android:targetActivity=".Hub" android:label="Denetim Merkezi" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity-alias>
+<activity-alias android:name=".ClockView" android:targetActivity=".Hub" android:label="Kilit görünümü" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity-alias>
+<activity-alias android:name=".Intro" android:targetActivity=".Hub" android:label="GameXOS" android:exported="true"><intent-filter android:priority="10"><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/><category android:name="android.intent.category.DEFAULT"/></intent-filter></activity-alias>
+</application></manifest>

@@ -48,7 +48,7 @@ public final class MainActivity extends Activity {
     private void gap(int n){View v=new View(this);body.addView(v,new LinearLayout.LayoutParams(1,dp(n)));}
     private void desc(String s){TextView t=text(s,14,muted,false);t.setPadding(dp(4),dp(4),dp(4),dp(12));body.addView(t);}
     private TextView button(String title,Runnable action){
-        TextView v=text(title,17,blue,true);v.setGravity(Gravity.CENTER_VERTICAL);v.setPadding(dp(18),dp(16),dp(18),dp(16));v.setBackground(rounded(card,20));
+        TextView v=text(title,17,blue,true);v.setGravity(Gravity.CENTER_VERTICAL);v.setPadding(dp(18),dp(16),dp(18),dp(16));v.setBackground(rounded(card,24));
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(8);body.addView(v,p);
         v.setClickable(true);v.setFocusable(true);v.setOnClickListener(w->{w.animate().scaleX(.97f).scaleY(.97f).setDuration(75).withEndAction(()->{w.animate().scaleX(1).scaleY(1).setDuration(120).start();action.run();}).start();});return v;
     }
@@ -67,8 +67,8 @@ public final class MainActivity extends Activity {
         if(!dark)getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         mode=getPackageName().substring(getPackageName().lastIndexOf('.')+1);
         ScrollView sc=new ScrollView(this);sc.setFillViewport(true);sc.setBackgroundColor(bg);
-        body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(18),dp(22),dp(18),dp(26));sc.addView(body);setContentView(sc);
-        TextView tag=text("GAMEXOS  /  0.1",12,muted,true);body.addView(tag);gap(9);
+        body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(18),dp(52),dp(18),dp(26));sc.addView(body);setContentView(sc);
+        TextView tag=text("GameXOS   •   Experimental",12,muted,true);body.addView(tag);gap(9);
         TextView title=text(getApplicationInfo().loadLabel(getPackageManager()).toString(),34,fg,true);body.addView(title);gap(18);
         switch(mode){
             case "photos": photos();break;case "files": files();break;case "music": music();break;
@@ -76,7 +76,7 @@ public final class MainActivity extends Activity {
             case "downloads": downloads();break;case "controls": controls();break;case "browser": browser();break;case "phone": phone();break;
             default:desc("Uygulama bulunamadı.");
         }
-        body.setAlpha(0);body.setTranslationY(dp(12));body.animate().alpha(1).translationY(0).setDuration(280).start();
+        body.setScaleX(.95f);body.setScaleY(.95f);body.setAlpha(0);body.setTranslationY(dp(12));body.animate().scaleX(1).scaleY(1).alpha(1).translationY(0).setDuration(280).start();
     }
     private void photos(){
         desc("Cihazındaki bir fotoğrafı seç ve görüntüle.");button("Fotoğraf seç",()->picker("image/*",11));

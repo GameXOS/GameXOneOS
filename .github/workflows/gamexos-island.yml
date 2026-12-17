@@ -1,0 +1,107 @@
+name: GameXOS Experimental 2
+on:
+  push:
+    branches: [port/gamexos-android17-a37]
+    paths: ['island/**', '.github/workflows/gamexos-island.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: fahadalijaved/OneOS
+          ref: 02627f8e9f9349a10803b4ac0a454b841071aec4
+          path: upstream-oneos
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0 platforms;android-37.0 build-tools;37.0.0'
+          log-accepted-android-sdk-licenses: false
+      - name: Assemble and verify exact guest image
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg e2fsprogs
+          python3 -m pip install Pillow
+          bash island/prepare.sh
+          python3 island/host.py upstream-oneos out
+          python3 island/catalog.py upstream-oneos image-input/GameXOS-preview.img.gz out
+          bash -n upstream-oneos/switcher/assets/guest_prepare.sh
+          bash -n upstream-oneos/app-android/app/src/full/assets/root/oneos_root.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GameXOS-system-Experimental
+          path: |
+            image-input/*
+            out/*.json
+          compression-level: 0
+          if-no-files-found: error
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Resolve upstream public Maven packages
+        env:
+          RUN_TOKEN: ${{ github.token }}
+          SECRET_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
+          SECRET_USER: ${{ secrets.GH_PACKAGES_USER }}
+        run: bash .github/scripts/packages-token.sh
+      - name: Build guest manager
+        working-directory: upstream-oneos
+        run: bash scripts/build-guest-manager.sh --debug
+      - name: Regenerate GameXOS model snapshots
+        working-directory: upstream-oneos/app-android
+        run: bash gradlew --no-daemon --console=plain :core:model:test --tests '*GameXOSGenerateSnapshotsTest'
+      - name: Model tests and full APK
+        working-directory: upstream-oneos/app-android
+        run: bash gradlew --no-daemon --console=plain :core:model:test :app:assembleFullDebug
+      - name: Verify APK
+        run: |
+          set -euo pipefail
+          cp upstream-oneos/app-android/app/build/outputs/apk/full/debug/app-full-debug.apk out/OneOS-GameXOS-A37-preview.apk
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose out/OneOS-GameXOS-A37-preview.apk
+          (cd out && sha256sum OneOS-GameXOS-A37-preview.apk > OneOS-GameXOS-A37-preview.apk.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OneOS-GameXOS-A37-test
+          path: out/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: OneOS-GameXOS-test-logs
+          path: upstream-oneos/app-android/core/model/build/test-results/
+          if-no-files-found: warn
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: GameXOS-system-Experimental
+          path: guest
+      - uses: actions/download-artifact@v4
+        with:
+          name: OneOS-GameXOS-A37-test
+          path: host
+      - run: |
+          set -euo pipefail
+          (cd guest/image-input && sha256sum -c SHA256SUMS)
+          (cd host && sha256sum -c OneOS-GameXOS-A37-preview.apk.sha256)
+          test -s host/GameXOS-devices.json
+          gh release create gamexos-system-a37-2 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "GameXOS System 2 • Experimental" --prerelease --latest=false --notes "System image only. Requires the matching Experimental manager. 75 guest-image profiles, 19 UI-only profiles, no hardware boot verification. Never flash this file. Based on the OneOS preview 1 guest. See the device JSON and island/README.md." guest/image-input/* host/*.json
+          gh release create gamexos-manager-2 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "GameXOS Manager 2 • Experimental" --prerelease --latest=false --notes "Manager APK for GameXOS System 2 only. Debug signing may differ. Not tested on hardware." host/*.apk host/*.sha256
