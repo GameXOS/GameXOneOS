@@ -24,7 +24,7 @@ while IFS='|' read -r id label file color symbol; do
 <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34"/>
 <uses-permission android:name="android.permission.INTERNET"/>
 <queries><package android:name="tr.gamex.mobile"/></queries>
-<application android:label="$label" android:icon="@drawable/icon" android:theme="@android:style/Theme.DeviceDefault.DayNight.NoActionBar" android:allowBackup="false" android:usesCleartextTraffic="false">
+<application android:label="$label" android:icon="@drawable/icon" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false" android:usesCleartextTraffic="false">
 <activity android:name="tr.gamex.suite.MainActivity" android:exported="true">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
 </activity></application></manifest>
