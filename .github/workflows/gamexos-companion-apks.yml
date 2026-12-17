@@ -1,0 +1,26 @@
+name: GameXOS companion APKs
+on:
+  push:
+    branches: ['backup/oneios-ios-style-coloros17']
+    paths: ['gamexos-app-suite/**', '.github/workflows/gamexos-companion-apks.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Compile, sign and verify all ten APKs
+        run: bash gamexos-app-suite/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GameXOS-Companion-APKs
+          path: gamexos-app-suite/build/output/
+          if-no-files-found: error
