@@ -1,0 +1,107 @@
+name: GameXOS Telegram announcements
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/gamexos-telegram.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '*/15 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: gamexos-telegram-announcements
+  cancel-in-progress: false
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHANNEL: '@gamexos'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify bot and channel permissions; find matching release
+        id: release
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+          token=os.environ.get("TELEGRAM_BOT_TOKEN")
+          if not token:
+              raise SystemExit("Missing TELEGRAM_BOT_TOKEN repository secret.")
+          def request(url,data=None,headers=None):
+              h={"User-Agent":"GameXOS-Announcements","Content-Type":"application/json",**(headers or {})}
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(url,data=None if data is None else json.dumps(data).encode(),headers=h),timeout=20) as r:
+                      return json.load(r)
+              except Exception as e:
+                  raise SystemExit("API request failed: "+type(e).__name__) from None
+          def tg(method,**data):
+              r=request("https://api.telegram.org/bot"+token+"/"+method,data)
+              if not r.get("ok"): raise SystemExit("Telegram rejected "+method)
+              return r["result"]
+          me=tg("getMe")
+          member=tg("getChatMember",chat_id=os.environ["TELEGRAM_CHANNEL"],user_id=me["id"])
+          if member["status"] not in ("administrator","creator") or (member["status"]=="administrator" and not member.get("can_post_messages")):
+              raise SystemExit("Add the bot as @gamexos administrator with Post Messages permission.")
+          print("Bot account and channel posting permission verified.")
+          commands={"start":"Welcome and menu","download":"Latest matching APK and image","devices":"Supported devices","updates":"Recent releases","status":"Latest build status","report":"Report a problem","help":"Show commands"}
+          tg("setMyCommands",commands=[{"command":k,"description":v} for k,v in commands.items()])
+          items=request("https://api.github.com/repos/GameXOS/OneiOS/releases?per_page=50",headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"]})
+          items=[r for r in items if not r["draft"]]
+          def asset(r,suffix): return next((a for a in r.get("assets",[]) if a["name"].endswith(suffix)),None)
+          pairs=[]
+          for s in items:
+              m=re.fullmatch(r"gamexos-system-a37-(\d+)",s["tag_name"])
+              if not m or not asset(s,".img.gz"): continue
+              v=int(m[1])
+              for a in items:
+                  if re.fullmatch(r"gamexos-manager-"+str(v)+r"(?:-[a-z0-9-]+)?",a["tag_name"]) and asset(a,".apk"):
+                      pairs.append((v,a,s))
+          if not pairs:
+              print("No matching release yet.")
+              with open(os.environ["GITHUB_OUTPUT"],"a") as f: f.write("key=none\n")
+          else:
+              v,a,s=max(pairs,key=lambda p:(p[0],p[1].get("published_at") or ""))
+              key=str(a["id"])+"-"+str(s["id"])
+              with open(os.environ["GITHUB_OUTPUT"],"a") as f: f.write("key="+key+"\n")
+              with open("/tmp/gamexos-release.json","w") as f:
+                  json.dump({"version":v,"manager":a["html_url"],"system":s["html_url"],"apk":asset(a,".apk")["browser_download_url"]},f)
+          PY
+      - name: Restore announcement state
+        if: steps.release.outputs.key != 'none'
+        id: state
+        uses: actions/cache/restore@v4
+        with:
+          path: .telegram-announcement-state
+          key: gamexos-telegram-v1-${{ steps.release.outputs.key }}
+          restore-keys: gamexos-telegram-v1-
+      - name: Announce a new matching release
+        if: steps.release.outputs.key != 'none' && steps.state.outputs.cache-hit != 'true'
+        env:
+          RELEASE_KEY: ${{ steps.release.outputs.key }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, urllib.request
+          state=pathlib.Path(".telegram-announcement-state")
+          release=json.load(open("/tmp/gamexos-release.json"))
+          if state.exists():
+              text="New GameXOS Experimental "+str(release["version"])+" release!\n\nCheck device compatibility and use the matching manager and system image. Experimental software."
+              data={"chat_id":os.environ["TELEGRAM_CHANNEL"],"text":text,"link_preview_options":{"is_disabled":True},"reply_markup":{"inline_keyboard":[[{"text":"Manager APK","url":release["apk"]}],[{"text":"System release and checksums","url":release["system"]}]]}}
+              try:
+                  req=urllib.request.Request("https://api.telegram.org/bot"+os.environ["TELEGRAM_BOT_TOKEN"]+"/sendMessage",data=json.dumps(data).encode(),headers={"Content-Type":"application/json"})
+                  with urllib.request.urlopen(req,timeout=20) as r: result=json.load(r)
+                  if not result.get("ok"): raise RuntimeError()
+              except Exception as e:
+                  raise SystemExit("Announcement failed: "+type(e).__name__) from None
+              print("New release announced.")
+          else:
+              print("Initial setup: existing release recorded without posting.")
+          state.write_text(os.environ["RELEASE_KEY"])
+          PY
+      - name: Save announcement state
+        if: steps.release.outputs.key != 'none' && steps.state.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .telegram-announcement-state
+          key: gamexos-telegram-v1-${{ steps.release.outputs.key }}
