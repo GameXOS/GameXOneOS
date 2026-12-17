@@ -80,6 +80,38 @@ for p in (root/"app-android").rglob("*.kt"):
     t=t.replace('assertEquals("LineageOS 24", Images.LINEAGE24.name)','assertEquals("GameXOS", Images.LINEAGE24.name)')
     t=t.replace("1_076_352_597L",str(gz_size)+"L").replace("2_327_068_672L",str(raw_size)+"L")
     if t!=s:p.write_text(t)
+# The modified guest has never booted; do not inherit stock Lineage's tested flag.
+p=model/"Profiles.kt"
+p.write_text(once(p.read_text(),"LINEAGE_CHOICE.copy(tested = true)","LINEAGE_CHOICE"))
+testdir=root/"app-android/core/model/src/test/kotlin/com/fahadali/oneos/core/model"
+p=testdir/"ProfilesTest.kt"
+s=p.read_text()
+s=once(s,"lineage.copy(tested = true),","lineage,")
+s=once(s,"tested = p.id == Profiles.ID_F8U), p.choice(Images.ID_LINEAGE)","tested = false), p.choice(Images.ID_LINEAGE)")
+p.write_text(s)
+p=testdir/"CompatEvaluatorTest.kt"
+s=p.read_text()
+s=once(s,"; LineageOS 24; Nothing OS 5.0","; Nothing OS 5.0")
+s=once(s,"LineageOS 24 on the Z Fold (F8U); ","")
+p.write_text(s)
+# Generate the checked-in documentation and resource snapshots using the upstream
+# model's own generators, then run all original assertions against the new files.
+p=testdir/"GameXOSGenerateSnapshotsTest.kt"
+p.write_text('''package com.fahadali.oneos.core.model
+import org.junit.Test
+import java.io.File
+class GameXOSGenerateSnapshotsTest {
+    @Test fun generateDocsAndEnglishResources() {
+        File("../../../docs/devices.json").writeText(DeviceList.json(profiles = Profiles.RELEASE))
+        File("../../../docs/download-images.md").writeText(ImageGuide.markdown(profiles = Profiles.RELEASE))
+        val source = File("../../app/src/main/res/values/strings_model.xml")
+        val old = "LineageOS 24 (Android 17) from the OnePlus 15. Experimental. Google apps come from One UI."
+        val before = source.readText()
+        check(old in before || Images.LINEAGE24.blurb in before)
+        source.writeText(before.replace(old, Images.LINEAGE24.blurb))
+    }
+}
+''')
 # Dedicated regression test: catalog, A37 choice, release URL and exact pins.
 p=root/"app-android/core/model/src/test/kotlin/com/fahadali/oneos/core/model/GameXOSPreviewTest.kt"
 p.write_text(f'''package com.fahadali.oneos.core.model
