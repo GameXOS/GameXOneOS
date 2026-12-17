@@ -1,0 +1,41 @@
+name: Announce GameXOS Classic and Next preview
+on:
+  push:
+    branches: [port/gamexos-dual-preview]
+    paths: ['.github/workflows/gamexos-dual-announce.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: gamexos-dual-announcement
+  cancel-in-progress: false
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check approved build and announce
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request
+          token=os.environ["TELEGRAM_BOT_TOKEN"]
+          def api(url,data=None,headers=None):
+              try:
+                  req=urllib.request.Request(url,data=None if data is None else json.dumps(data).encode(),headers={"Content-Type":"application/json","User-Agent":"GameXOS-Announcements",**(headers or {})})
+                  with urllib.request.urlopen(req,timeout=25) as r:return json.load(r)
+              except Exception as e:raise SystemExit("API error: "+type(e).__name__) from None
+          base="https://api.github.com/repos/GameXOS/OneiOS/actions/runs/50135057600"
+          headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"]}
+          run=api(base,headers=headers)
+          assert run["conclusion"]=="success"
+          assets=api(base+"/artifacts",headers=headers)["artifacts"]
+          assert any(a["id"]==17155660792 and not a["expired"] and a["name"]=="GameXOS-Manager-Dual-Preview" for a in assets)
+          msg="GameXOS Classic & GameXOS Next are here!\n\nOur dual-base experimental preview has successfully built.\n\n• Two GameXOS system cards\n• Galaxy Tab A9 Wi-Fi (SM-X110) profile with tablet base\n• Original Next boot animation and launcher preserved\n• Native navigation retained; no separate gestures APK\n\nThe APK is available as a GitHub Actions artifact (GitHub login may be required). Physical-device testing is still pending. Use only compatible guest profiles."
+          data={"chat_id":"@gamexoschat","text":msg,"link_preview_options":{"is_disabled":True},"reply_markup":{"inline_keyboard":[[{"text":"Download preview APK artifact","url":"https://github.com/GameXOS/OneiOS/actions/runs/50135057600/artifacts/17155660792"}],[{"text":"Build details","url":"https://github.com/GameXOS/OneiOS/actions/runs/50135057600"}]]}}
+          result=api("https://api.telegram.org/bot"+token+"/sendMessage",data)
+          if not result.get("ok"):raise SystemExit("Telegram rejected announcement")
+          print("Announcement delivered. Message ID:",result["result"]["message_id"])
+          PY
