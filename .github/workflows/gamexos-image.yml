@@ -9,24 +9,16 @@ on:
 permissions:
   contents: read
 jobs:
-  preflight:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: bash -n gamexos-image/build-image.sh
-      - run: |
-          echo 'Source workflow syntax checked. This is not an image build.'
-          echo 'A trusted Linux runner and verified input archive are required.'
   image:
-    needs: preflight
     runs-on: ${{ fromJSON((github.repository == 'GameXOS/OneiOS' && github.ref == 'refs/heads/port/gamexos-android17-a37' && vars.GAMEXOS_AOSP_RUNNER_READY == 'true') && '["self-hosted","linux","x64","gamexos-aosp"]' || '["ubuntu-latest"]') }}
     timeout-minutes: 1440
     env:
       REVIEW_ARCHIVE: ${{ vars.GAMEXOS_REVIEW_ARCHIVE }}
       BUILD_VOLUME: ${{ vars.GAMEXOS_BUILD_VOLUME }}
+      ARCHIVE_SHA256: 1416fdf239dcbc1a61ebedfa302e4c5c5c7e619bd6e61a83d620de3e6219b0a0
     steps:
       - uses: actions/checkout@v4
-      - name: Build and verify candidate
+      - name: Check build capacity
         shell: bash
         run: |
           set -euo pipefail
@@ -34,13 +26,44 @@ jobs:
           exec > >(tee "$GITHUB_WORKSPACE/image-output/build.log") 2>&1
           test "$GITHUB_REPOSITORY" = 'GameXOS/OneiOS'
           test "$GITHUB_REF" = 'refs/heads/port/gamexos-android17-a37'
-          df -h
-          : "${REVIEW_ARCHIVE:?Set GAMEXOS_REVIEW_ARCHIVE to the trusted local archive path}"
-          : "${BUILD_VOLUME:?Set GAMEXOS_BUILD_VOLUME to the build volume}"
+          bash -n gamexos-image/build-image.sh
+          BUILD_VOLUME="${BUILD_VOLUME:-$RUNNER_TEMP}"
           mkdir -p "$BUILD_VOLUME"
+          df -h "$BUILD_VOLUME"
+          FREE="$(df -PB1 "$BUILD_VOLUME" | awk 'NR==2{print $4}')"
+          if (( FREE < 400000000000 )); then
+            echo "::error::AOSP requires at least 400 GB free; available bytes: $FREE. Configure a dedicated gamexos-aosp runner."
+            exit 1
+          fi
           WORK="$(mktemp -d "$BUILD_VOLUME/gamexos.XXXXXXXX")"
-          mkdir -p "$GITHUB_WORKSPACE/image-output"
-          bash gamexos-image/build-image.sh "$REVIEW_ARCHIVE" "$WORK" "$GITHUB_WORKSPACE/image-output"
+          printf 'GAMEXOS_WORK=%s\n' "$WORK" >> "$GITHUB_ENV"
+      - name: Resolve and verify input archive
+        shell: bash
+        env:
+          REVIEW_URL: ${{ secrets.GAMEXOS_REVIEW_URL }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$REVIEW_ARCHIVE" ]]; then
+            if [[ -f "$GITHUB_WORKSPACE/gamexos-image/inputs/GameXOS-A37-Android17-review-v2.zip" ]]; then
+              REVIEW_ARCHIVE="$GITHUB_WORKSPACE/gamexos-image/inputs/GameXOS-A37-Android17-review-v2.zip"
+            elif [[ "$REVIEW_URL" == https://* ]]; then
+              REVIEW_ARCHIVE="$GAMEXOS_WORK/review-v2.zip"
+              curl --fail --silent --location --retry 3 --proto '=https' --proto-redir '=https' --output "$REVIEW_ARCHIVE" "$REVIEW_URL" || { echo "::error::Archive download failed"; exit 1; }
+            else
+              echo "::error::Provide GAMEXOS_REVIEW_ARCHIVE, a repository input archive, or GAMEXOS_REVIEW_URL secret."
+              exit 1
+            fi
+          fi
+          test -f "$REVIEW_ARCHIVE"
+          printf '%s  %s\n' "$ARCHIVE_SHA256" "$REVIEW_ARCHIVE" | sha256sum -c -
+          printf 'RESOLVED_ARCHIVE=%s\n' "$REVIEW_ARCHIVE" >> "$GITHUB_ENV"
+      - name: Build and verify candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash gamexos-image/build-image.sh "$RESOLVED_ARCHIVE" "$GAMEXOS_WORK" "$GITHUB_WORKSPACE/image-output" 2>&1 | tee -a "$GITHUB_WORKSPACE/image-output/build.log"
+          test -s "$GITHUB_WORKSPACE/image-output/GameXOS.img.gz"
+          (cd "$GITHUB_WORKSPACE/image-output" && sha256sum -c SHA256SUMS)
       - name: Upload verified candidate
         uses: actions/upload-artifact@v4
         with:
@@ -58,4 +81,4 @@ jobs:
         with:
           name: GameXOS-image-build-log
           path: image-output/build.log
-          if-no-files-found: ignore
+          if-no-files-found: warn
