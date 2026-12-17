@@ -58,6 +58,20 @@ s=once(s,'lineage24-infiniti) echo "2327068672 '+oldraw+'" ;;','lineage24-infini
 assert '"a37 lineage24-infiniti") echo lineage ;;' in s
 assert 'a37) echo "SM-A376 a37x s5e8845 bar" ;;' in s
 p.write_text(s)
+# Contributor patches for the stock image cannot be applied to this derivative.
+# Do not change the contributors' recorded hashes or relax Gradle verification.
+registry=root/"app-android/packages/patch-sources.json"
+data=json.loads(registry.read_text())
+removed=0
+for contributor in data["contributors"]:
+    targets=contributor.get("targets",[])
+    keep=[t for t in targets if t["image"]!="lineage24-infiniti"]
+    removed+=len(targets)-len(keep)
+    contributor["targets"]=keep
+data["contributors"]=[c for c in data["contributors"] if c.get("discover") or c["targets"]]
+assert removed==1, "unexpected upstream patch registry; review required"
+registry.write_text(json.dumps(data,indent=2)+"\n")
+print("Excluded 1 incompatible stock-Lineage contributor patch target; image integrity checks unchanged.")
 # Refresh literal test expectations for the changed catalog record; do not remove tests.
 for p in (root/"app-android").rglob("*.kt"):
     if "test" not in p.parts: continue
