@@ -18,9 +18,8 @@ jobs:
           echo 'Source workflow syntax checked. This is not an image build.'
           echo 'A trusted Linux runner and verified input archive are required.'
   image:
-    if: github.repository == 'GameXOS/OneiOS' && github.ref == 'refs/heads/port/gamexos-android17-a37' && vars.GAMEXOS_AOSP_RUNNER_READY == 'true'
     needs: preflight
-    runs-on: [self-hosted, linux, x64, gamexos-aosp]
+    runs-on: ${{ fromJSON((github.repository == 'GameXOS/OneiOS' && github.ref == 'refs/heads/port/gamexos-android17-a37' && vars.GAMEXOS_AOSP_RUNNER_READY == 'true') && '["self-hosted","linux","x64","gamexos-aosp"]' || '["ubuntu-latest"]') }}
     timeout-minutes: 1440
     env:
       REVIEW_ARCHIVE: ${{ vars.GAMEXOS_REVIEW_ARCHIVE }}
@@ -31,12 +30,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/image-output"
+          exec > >(tee "$GITHUB_WORKSPACE/image-output/build.log") 2>&1
+          test "$GITHUB_REPOSITORY" = 'GameXOS/OneiOS'
+          test "$GITHUB_REF" = 'refs/heads/port/gamexos-android17-a37'
+          df -h
           : "${REVIEW_ARCHIVE:?Set GAMEXOS_REVIEW_ARCHIVE to the trusted local archive path}"
           : "${BUILD_VOLUME:?Set GAMEXOS_BUILD_VOLUME to the build volume}"
           mkdir -p "$BUILD_VOLUME"
           WORK="$(mktemp -d "$BUILD_VOLUME/gamexos.XXXXXXXX")"
           mkdir -p "$GITHUB_WORKSPACE/image-output"
-          bash gamexos-image/build-image.sh "$REVIEW_ARCHIVE" "$WORK" "$GITHUB_WORKSPACE/image-output" 2>&1 | tee "$GITHUB_WORKSPACE/image-output/build.log"
+          bash gamexos-image/build-image.sh "$REVIEW_ARCHIVE" "$WORK" "$GITHUB_WORKSPACE/image-output"
       - name: Upload verified candidate
         uses: actions/upload-artifact@v4
         with:
