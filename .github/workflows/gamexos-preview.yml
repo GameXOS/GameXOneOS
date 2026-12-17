@@ -1,0 +1,61 @@
+name: GameXOS Android 17 low disk preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [port/gamexos-android17-a37]
+    paths: ['gamexos-image/preview/**', '.github/workflows/gamexos-preview.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: GameXOS-Companion-APKs
+          path: preview-input/apps
+          github-token: ${{ github.token }}
+          run-id: 50039863510
+      - name: Prepare tools and validate app inputs
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y e2fsprogs
+          cd preview-input/apps
+          sha256sum -c SHA256SUMS
+          test "$(find . -maxdepth 1 -name '*.apk' | wc -l)" -eq 10
+      - name: Download exact OneOS LineageOS Android 17 base
+        run: |
+          set -euo pipefail
+          mkdir -p preview-output
+          curl --fail --location --retry 3 --max-time 1200 --output preview-input/base.img.gz 'https://downloads.sourceforge.net/project/oneos-mirror/images/OneOS_LineageOS24_OnePlus15.img.gz'
+          echo '20fdf29d8dae4579b28608b7d94b6355cc720964994a4c130d34bb6568354c33  preview-input/base.img.gz' | sha256sum -c -
+          gzip -dc preview-input/base.img.gz > preview-input/system.img
+          echo 'f1ce7c1add2dae73c681b29ccb86068864d5f42886bc1c22d249891f3bdf6261  preview-input/system.img' | sha256sum -c -
+          test "$(stat -c %s preview-input/system.img)" -eq 2327068672
+      - name: Build and verify actual ext4 preview
+        run: |
+          set -euo pipefail
+          img=preview-input/system.img
+          e2fsck -fn "$img"
+          truncate -s +256M "$img"
+          resize2fs "$img"
+          python3 gamexos-image/preview/patch.py "$img" preview-input/apps
+          e2fsck -fn "$img"
+          raw_hash="$(sha256sum "$img" | cut -d' ' -f1)"
+          gzip -n -c "$img" > preview-output/GameXOS-preview.img.gz.tmp
+          gzip -t preview-output/GameXOS-preview.img.gz.tmp
+          test "$(gzip -dc preview-output/GameXOS-preview.img.gz.tmp | sha256sum | cut -d' ' -f1)" = "$raw_hash"
+          mv preview-output/GameXOS-preview.img.gz.tmp preview-output/GameXOS-preview.img.gz
+          printf '%s\n' "base=OneOS LineageOS24 Android 17" "raw_sha256=$raw_hash" "raw_bytes=$(stat -c %s "$img")" "runtime_tested=false" "catalog_registered=false" "preview_only=true" "included=10 companion APKs" "missing=Settings 0.6, modified ZFL, custom bootanimation" > preview-output/image-info.txt
+          (cd preview-output && sha256sum GameXOS-preview.img.gz > SHA256SUMS)
+      - name: Upload real preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: GameXOS-Android17-preview
+          path: preview-output/
+          compression-level: 0
+          if-no-files-found: error
