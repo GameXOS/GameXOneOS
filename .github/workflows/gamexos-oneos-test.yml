@@ -1,0 +1,104 @@
+name: GameXOS OneOS A37 test APK and image release
+on:
+  workflow_dispatch:
+  push:
+    branches: [port/gamexos-android17-a37]
+    paths: ['gamexos-image/oneos-app/**', '.github/workflows/gamexos-oneos-test.yml']
+permissions:
+  contents: read
+  actions: read
+  packages: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: fahadalijaved/OneOS
+          ref: 02627f8e9f9349a10803b4ac0a454b841071aec4
+          path: upstream-oneos
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: GameXOS-Android17-preview
+          path: image-input
+          github-token: ${{ github.token }}
+          run-id: 50062306181
+      - name: Verify image and generate catalog
+        run: |
+          set -euo pipefail
+          (cd image-input && sha256sum -c SHA256SUMS)
+          python3 gamexos-image/oneos-app/patch.py upstream-oneos image-input/GameXOS-preview.img.gz out
+          bash -n upstream-oneos/app-android/app/src/full/assets/root/oneos_root.sh
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-37.0 build-tools;37.0.0'
+          log-accepted-android-sdk-licenses: false
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Resolve upstream public Maven packages
+        env:
+          RUN_TOKEN: ${{ github.token }}
+          SECRET_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
+          SECRET_USER: ${{ secrets.GH_PACKAGES_USER }}
+        run: bash .github/scripts/packages-token.sh
+      - name: Build guest manager
+        working-directory: upstream-oneos
+        run: bash scripts/build-guest-manager.sh --debug
+      - name: Model tests and full APK
+        working-directory: upstream-oneos/app-android
+        run: bash gradlew --no-daemon --console=plain :core:model:test :app:assembleFullDebug
+      - name: Verify APK
+        run: |
+          set -euo pipefail
+          cp upstream-oneos/app-android/app/build/outputs/apk/full/debug/app-full-debug.apk out/OneOS-GameXOS-A37-preview.apk
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose out/OneOS-GameXOS-A37-preview.apk
+          (cd out && sha256sum OneOS-GameXOS-A37-preview.apk > OneOS-GameXOS-A37-preview.apk.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OneOS-GameXOS-A37-test
+          path: out/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: OneOS-GameXOS-test-logs
+          path: upstream-oneos/app-android/core/model/build/test-results/
+          if-no-files-found: warn
+  release:
+    needs: apk
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: OneOS-GameXOS-A37-test
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: GameXOS-Android17-preview
+          path: image-input
+          github-token: ${{ github.token }}
+          run-id: 50062306181
+      - name: Publish separate preview release, never latest
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum -c OneOS-GameXOS-A37-preview.apk.sha256)
+          (cd image-input && sha256sum -c SHA256SUMS)
+          python3 - <<'PY'
+          import json,pathlib,hashlib
+          m=json.loads(pathlib.Path('dist/gamexos-image.json').read_text())
+          p=pathlib.Path('image-input/GameXOS-preview.img.gz')
+          assert p.stat().st_size==m['gz_bytes']
+          with p.open('rb') as f: assert hashlib.file_digest(f,'sha256').hexdigest()==m['gz_sha256']
+          PY
+          gh release create gamexos-a37-preview-1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "GameXOS A37 preview 1" --prerelease --latest=false --notes "Experimental OneOS fork test APK with an Android 17 LineageOS-based preview image. Exact image pins; upstream A37 profile and Lineage package set. Not boot-tested on A37. Ten companion APKs only; ZFL, Settings 0.6 and custom boot animation are not included. Not a native flashable ROM. Upstream: fahadalijaved/OneOS and LineageOS." dist/* image-input/GameXOS-preview.img.gz image-input/SHA256SUMS image-input/image-info.txt
