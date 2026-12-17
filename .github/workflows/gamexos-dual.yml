@@ -61,6 +61,7 @@ jobs:
           cp upstream-oneos/app-android/app/build/outputs/apk/full/debug/app-full-debug.apk out/GameXOS-Manager-Dual-Preview.apk
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose out/GameXOS-Manager-Dual-Preview.apk
           unzip -Z1 out/GameXOS-Manager-Dual-Preview.apk | grep -E 'res/.*gamexos_card_motion.*webp'
+          unzip -Z1 out/GameXOS-Manager-Dual-Preview.apk | grep -E 'res/.*gamexos_next_art.*png'
           (cd out && sha256sum GameXOS-Manager-Dual-Preview.apk > SHA256SUMS.sha256)
       - uses: actions/upload-artifact@v4
         with:
@@ -75,3 +76,45 @@ jobs:
           name: GameXOS-Card-test-logs
           path: upstream-oneos/app-android/core/model/build/test-results/
           if-no-files-found: warn
+  publish:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: GameXOS-Manager-Dual-Preview
+          path: dist
+      - name: Publish verified APK first
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum -c SHA256SUMS.sha256)
+          unzip -tq dist/GameXOS-Manager-Dual-Preview.apk
+          tag=gamexos-dual-preview-2
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "GameXOS Classic & Next — Dual Preview 2" --prerelease --latest=false --notes "Visible Classic and Next card labels, distinct Next artwork, Classic animation retained. SM-X110 tablet profile retained. No gesture APK. Experimental; physical device tests pending. Debug APK signatures may differ." dist/GameXOS-Manager-Dual-Preview.apk dist/SHA256SUMS.sha256
+          fi
+          mkdir -p verified
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern GameXOS-Manager-Dual-Preview.apk --dir verified
+          cmp dist/GameXOS-Manager-Dual-Preview.apk verified/GameXOS-Manager-Dual-Preview.apk
+          curl -fLsS --retry 3 "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/GameXOS-Manager-Dual-Preview.apk" -o verified/public.apk
+          cmp dist/GameXOS-Manager-Dual-Preview.apk verified/public.apk
+      - name: Announce only after public download verification
+        run: |
+          python3 - <<'PY'
+          import json,os,urllib.request
+          base="https://github.com/GameXOS/OneiOS/releases"
+          tag="gamexos-dual-preview-2"
+          data={"chat_id":"@gamexoschat","text":"GameXOS Classic & Next — Dual Preview 2!\n\nBoth system cards now have visible names. Next has its own GameXOS artwork; Classic keeps its animated card. Galaxy Tab A9 Wi-Fi support is retained.\n\nVerified public APK download. Experimental preview; physical-device testing is pending.","link_preview_options":{"is_disabled":True},"reply_markup":{"inline_keyboard":[[{"text":"Download APK","url":base+"/download/"+tag+"/GameXOS-Manager-Dual-Preview.apk"}],[{"text":"Release and checksums","url":base+"/tag/"+tag}]]}}
+          try:
+              req=urllib.request.Request("https://api.telegram.org/bot"+os.environ["TELEGRAM_BOT_TOKEN"]+"/sendMessage",data=json.dumps(data).encode(),headers={"Content-Type":"application/json"})
+              with urllib.request.urlopen(req,timeout=25) as r: result=json.load(r)
+              if not result.get("ok"):raise RuntimeError()
+          except Exception as e:raise SystemExit("Telegram failed: "+type(e).__name__) from None
+          print("Announcement delivered. Message ID:",result["result"]["message_id"])
+          PY

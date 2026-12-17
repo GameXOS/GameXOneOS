@@ -47,7 +47,7 @@ replace(p,'# End GameXOS\n# GameXOS dual preview','fi\n# End GameXOS\n# GameXOS 
 # Do not stage the Lineage-specific GameXOS setup activity on ColorOS.
 # No separate gestures APK is included.
 g=root/'app-android/app/build.gradle.kts'
-replace(g,'versionCode = 219','versionCode = 222')
+replace(g,'versionCode = 219','versionCode = 223')
 print("Dual guest APK staging configured; stock ColorOS image pins retained.")
 # Retain the exact upstream device profile and package set.
 phones=json.loads((root/'docs/devices.json').read_text())['phones']

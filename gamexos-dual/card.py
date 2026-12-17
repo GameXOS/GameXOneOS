@@ -26,7 +26,7 @@ s=s[:start]+'''        // GameXOS only. A missing profile remains unsupported; n
         val color = if (available.any { it.id == Images.ID_OXYGEN17_PAD }) Images.OXYGEN17_PAD else Images.FIND_X9U_IN_1105
         val entries = listOf(
             CatalogEntry("GameXOS · Classic", lineage, R.drawable.os_lineage, available.any { it.id == lineage.id }),
-            CatalogEntry("GameXOS · Next", color, R.drawable.os_lineage, available.any { it.id == color.id })
+            CatalogEntry("GameXOS · Next", color, R.drawable.gamexos_next_art, available.any { it.id == color.id })
         )
 
 '''+s[end:]
@@ -47,7 +47,42 @@ s=once(s,"marginStart = cardSideMargin(); marginEnd = cardSideMargin()","marginS
 s=once(s,"manager.scrollToPositionWithOffset(target, (carousel.width - width - 2 * cardSideMargin()) / 2)","manager.scrollToPositionWithOffset(target, 0)")
 s=once(s,"manager.scrollToPositionWithOffset(selected, (carousel.width - width - 2 * cardSideMargin()) / 2)","manager.scrollToPositionWithOffset(selected, 0)")
 s=once(s,"p?.choice(image?.id.orEmpty())?.tested == true -> R.string.catalog_optimised","false -> R.string.catalog_optimised // Both derivative UI combinations are experimental.")
+s=once(s,'        v.contentDescription = entry.name','        v.contentDescription = entry.name\n        v.findViewById<TextView>(R.id.gamexos_card_title).text = entry.name')
 p.write_text(s)
+layout=root/"app-android/app/src/full/res/layout/systems_card.xml"
+layout.write_text(once(layout.read_text(),'        <androidx.appcompat.widget.AppCompatButton\n            android:id="@+id/systems_features"','''        <TextView
+            android:id="@+id/gamexos_card_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="10dp"
+            android:gravity="center"
+            android:background="@drawable/catalog_overlay_bg"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:textSize="24sp" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/systems_features"'''))
+# Original artwork for Next: blue/purple gradient with a distinct ring emblem.
+# This is card artwork only; the guest's stock boot animation is unchanged.
+from PIL import Image, ImageDraw
+import math
+w,h=540,1000
+im=Image.new("RGB",(w,h))
+pixels=im.load()
+for y in range(h):
+    for x in range(w):
+        g=math.exp(-(((x-390)/320)**2+((y-390)/440)**2))
+        q=math.exp(-(((x-85)/270)**2+((y-700)/350)**2))
+        pixels[x,y]=(int(9+53*g+12*q),int(12+38*g+53*q),int(29+111*g+68*q))
+draw=ImageDraw.Draw(im)
+cx,cy=270,430
+for radius,start,end,color in [(112,238,380,"#8CB7FF"),(93,112,258,"#B7A0FF"),(73,0,143,"#65E5EF")]:
+    draw.arc((cx-radius,cy-radius,cx+radius,cy+radius),start,end,fill=color,width=14)
+draw.line((cx+14,cy,cx+77,cy),fill="#65E5EF",width=14)
+im.save(res/"gamexos_next_art.png")
 p=ui/"OsArtworkView.kt"
 s=p.read_text()
 s=once(s,"    private var artwork = 0",'''    private var cardMotion: android.graphics.drawable.AnimatedImageDrawable? = null
@@ -101,5 +136,5 @@ s=once(s,"    fun bindArtwork(resource: Int) {\n        if (artwork == resource)
 s=once(s,"        if (artwork == 0) return","        if (isGameXOSCard || artwork == 0) return")
 p.write_text(s)
 g=root/"app-android/app/build.gradle.kts"
-g.write_text(once(g.read_text(),'versionName = "0.5.76-gamexos-experimental3"','versionName = "0.5.76-gamexos-dual-preview"'))
-print("Single GameXOS card, exact supplied animation source, no guest image changes.")
+g.write_text(once(g.read_text(),'versionName = "0.5.76-gamexos-experimental3"','versionName = "0.5.76-gamexos-dual-preview2"'))
+print("Classic animation retained; Next has distinct artwork; both titles visible.")
