@@ -13,3 +13,8 @@ The existing A37 hosted runtime and catalog checks are unchanged. This is an AOS
 
 ## Output and review
 GameXOS.img.gz, SHA256SUMS, image-info.txt, aosp-manifest.xml. The workflow uploads the image only after actual filesystem checks and gzip round-trip hash verification. No placeholder output or bypass of OneOS guards. SDK/Soong build and runtime compatibility have not yet been demonstrated. Fadi should review the image-specific runtime integration and test on a spare device before accepting the PR.
+
+## CI input resolution (updated)
+The image job is never conditionally skipped. Without the dedicated runner, the standard GitHub runner runs the disk preflight and fails explicitly if insufficient. Run #2 reported 87 GiB free (insufficient).
+
+The V2 archive may be supplied as a local runner path (GAMEXOS_REVIEW_ARCHIVE), as a file under gamexos-image/inputs/ (if stored appropriately; do not commit the 166 MiB ZIP as a normal Git blob), or via an HTTPS download URL stored as the Actions secret GAMEXOS_REVIEW_URL. The archive SHA-256 is checked before extraction. No URL credentials should be committed or printed. GAMEXOS_BUILD_VOLUME defaults to RUNNER_TEMP; set it to a large disk on the dedicated runner. The image remains unavailable until these infrastructure and input requirements are met.
