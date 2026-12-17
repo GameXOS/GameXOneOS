@@ -6,7 +6,17 @@ mkdir -p "$out"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 bt="$ANDROID_HOME/build-tools/37.0.0"
-jar="$ANDROID_HOME/platforms/android-37/android.jar"
+jar="$ANDROID_HOME/platforms/android-37.0/android.jar"
+if [ ! -s "$jar" ]; then
+  jar="$ANDROID_HOME/platforms/android-37/android.jar"
+fi
+if [ ! -s "$jar" ]; then
+  echo "Android 37 SDK android.jar missing" >&2
+  ls -1 "$ANDROID_HOME/platforms" >&2
+  exit 1
+fi
+test -x "$bt/aapt2"
+echo "Using SDK jar: $jar"
 "$bt/aapt2" compile --dir "$here/res" -o "$tmp/res.zip"
 "$bt/aapt2" link -I "$jar" --manifest "$here/AndroidManifest.xml" -o "$tmp/base.apk" "$tmp/res.zip"
 mkdir -p "$tmp/classes" "$tmp/dex"

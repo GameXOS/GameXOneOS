@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 mkdir -p image-input island/payload out
+python3 -m py_compile gamexos-dual/host.py gamexos-dual/card.py
+bash -n gamexos-dual/gestures/build.sh
+bash gamexos-dual/gestures/build.sh out
 base=https://github.com/GameXOS/OneiOS/releases/download/gamexos-system-a37-4
 for f in GameXOS-preview.img.gz image-info.txt SHA256SUMS; do
   curl -fLsS --retry 3 "$base/$f" -o "image-input/$f"
@@ -25,7 +28,6 @@ python3 island/check.py upstream-oneos out/GameXOS-devices.json
 sed 's/gamexos-system-a37-3/gamexos-system-a37-4/g' island/catalog.py > "$RUNNER_TEMP/catalog4.py"
 python3 "$RUNNER_TEMP/catalog4.py" upstream-oneos image-input/GameXOS-preview.img.gz out
 python3 gamexos-dual/card.py upstream-oneos
-bash gamexos-dual/gestures/build.sh out
 python3 gamexos-dual/host.py upstream-oneos out/GameXOSGestures.apk
 bash -n upstream-oneos/switcher/assets/guest_prepare.sh
 bash -n upstream-oneos/app-android/app/src/full/assets/root/oneos_root.sh
