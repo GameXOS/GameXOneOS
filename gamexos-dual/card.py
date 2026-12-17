@@ -22,10 +22,11 @@ start=s.index("        // 0.5.27: HyperOS 4 Global",s.index("private fun redraw"
 end=s.index("        currentEntries = entries",start)
 s=s[:start]+'''        // GameXOS only. A missing profile remains unsupported; never offer another image
         // or change the upstream profile, image hash, package set or launch checks.
-        val lineage = Images.LINEAGE24
-        val color = if (available.any { it.id == Images.ID_OXYGEN17_PAD }) Images.OXYGEN17_PAD else Images.FIND_X9U_IN_1105
+        val selection = com.fahadali.oneos.core.model.GameXOSCatalog.forProfile(p)
+        val lineage = selection.classic
+        val color = selection.next
         val entries = listOf(
-            CatalogEntry("GameXOS · Classic", lineage, R.drawable.os_lineage, available.any { it.id == lineage.id }),
+            CatalogEntry(if (selection.classicUiOnly) "GameXOS · Classic UI (ColorOS base)" else "GameXOS · Classic", lineage, R.drawable.os_lineage, available.any { it.id == lineage.id }),
             CatalogEntry("GameXOS · Next", color, R.drawable.gamexos_next_art, available.any { it.id == color.id })
         )
 
@@ -35,7 +36,7 @@ s=once(s,"        if (view != null && com.fahadali.oneos.session.SessionPrefs.ne
 s=once(s,"override fun getItemCount() = Int.MAX_VALUE","override fun getItemCount() = entries.size")
 s=once(s,"val entry = entries[position % entries.size]","val entry = entries[position]")
 s=once(s,"            val family = CarouselSelection.family(ctx)\n            val selected = entries.indexOfFirst { it.image?.family == family }.takeIf { it >= 0 } ?: 2\n            val target = Int.MAX_VALUE / 2 - (Int.MAX_VALUE / 2 % entries.size) + selected","            val target = entries.indexOfFirst { it.supported && it.image?.family == CarouselSelection.family(ctx) }.takeIf { it >= 0 } ?: entries.indexOfFirst { it.supported }.coerceAtLeast(0)")
-s=once(s,"if (entry.art != 0) bindArtwork(entry.art) else bind(image)","if (image?.id == Images.ID_LINEAGE) bindGameXOSAnimation() else if (entry.art != 0) bindArtwork(entry.art) else bind(image)")
+s=once(s,"if (entry.art != 0) bindArtwork(entry.art) else bind(image)","if (entry.art == R.drawable.os_lineage) bindGameXOSAnimation() else if (entry.art != 0) bindArtwork(entry.art) else bind(image)")
 # Full-width item with its existing margin, no duplicated adjacent cards.
 a=s.index("        val widthLimit = if (newLook)",s.index("private fun cardSize"))
 b=s.index("        val width = ",a)
@@ -136,5 +137,5 @@ s=once(s,"    fun bindArtwork(resource: Int) {\n        if (artwork == resource)
 s=once(s,"        if (artwork == 0) return","        if (isGameXOSCard || artwork == 0) return")
 p.write_text(s)
 g=root/"app-android/app/build.gradle.kts"
-g.write_text(once(g.read_text(),'versionName = "0.5.76-gamexos-experimental3"','versionName = "0.5.76-gamexos-dual-preview2"'))
+g.write_text(once(g.read_text(),'versionName = "0.5.76-gamexos-experimental3"','versionName = "0.5.76-gamexos-dual-preview3"'))
 print("Classic animation retained; Next has distinct artwork; both titles visible.")

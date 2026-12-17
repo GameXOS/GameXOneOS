@@ -47,24 +47,51 @@ replace(p,'# End GameXOS\n# GameXOS dual preview','fi\n# End GameXOS\n# GameXOS 
 # Do not stage the Lineage-specific GameXOS setup activity on ColorOS.
 # No separate gestures APK is included.
 g=root/'app-android/app/build.gradle.kts'
-replace(g,'versionCode = 219','versionCode = 223')
+replace(g,'versionCode = 219','versionCode = 224')
 print("Dual guest APK staging configured; stock ColorOS image pins retained.")
 # Retain the exact upstream device profile and package set.
 phones=json.loads((root/'docs/devices.json').read_text())['phones']
 tab=next(p for p in phones if p['id']=='gta9wifi')
 assert tab['enabled'] and tab['model']=='SM-X110' and tab['codename']=='gta9wifi' and tab['chip']=='MT8781V/NA'
 assert any(s['image']=='oxygenos17-opd2514' and s['set']=='oxygen17pad' and not s['tested'] for s in tab['systems'])
+assert any(s['image']=='coloros17-findx9u-in-1105' and s['set']=='x9u-in-1105-a16' and not s['tested'] for s in tab['systems'])
 assert not any(s['image']=='lineage24-infiniti' for s in tab['systems'])
+model=root/'app-android/core/model/src/main/kotlin/com/fahadali/oneos/core/model'
+(model/'GameXOSCatalog.kt').write_text("""package com.fahadali.oneos.core.model
+/** Select only existing supported upstream image IDs, never change profile gates. */
+object GameXOSCatalog {
+ data class Selection(val classic: ImageRef, val next: ImageRef, val classicUiOnly: Boolean)
+ fun forProfile(p: PhoneProfile?): Selection {
+  val available = p?.images().orEmpty()
+  val pad = available.any { it.id == Images.ID_OXYGEN17_PAD }
+  val phonePort = available.any { it.id == Images.ID_FIND_X9U_IN_1105 }
+  val uiOnly = p?.id == Profiles.ID_GTA9_WIFI && pad && phonePort &&
+      p.choice(Images.ID_LINEAGE) == null &&
+      p.choice(Images.ID_FIND_X9U_IN_1105)?.packageSetId == PackageSets.ID_X9U_IN_1105_A16
+  return Selection(if (uiOnly) Images.FIND_X9U_IN_1105 else Images.LINEAGE24,
+      if (pad) Images.OXYGEN17_PAD else Images.FIND_X9U_IN_1105, uiOnly)
+ }
+}
+""")
 testdir=root/'app-android/core/model/src/test/kotlin/com/fahadali/oneos/core/model'
 (testdir/'GameXOSTabA9Test.kt').write_text("""package com.fahadali.oneos.core.model
 import org.junit.Test
 import org.junit.Assert.*
 class GameXOSTabA9Test {
- @Test fun wifiTabletUsesPadImageOnlyForGameXOSCard() {
+ @Test fun wifiTabletUsesExistingPhoneAndPadPorts() {
   val p = Profiles.resolve("SM-X110", "gta9wifi", "MT8781V/NA").profile!!
   assertEquals(Profiles.ID_GTA9_WIFI, p.id)
   assertEquals(ImageChoice(Images.ID_OXYGEN17_PAD, PackageSets.ID_OXYGEN17_PAD, tested = false), p.choice(Images.ID_OXYGEN17_PAD))
   assertNull(p.choice(Images.ID_LINEAGE))
+  assertEquals(ImageChoice(Images.ID_FIND_X9U_IN_1105, PackageSets.ID_X9U_IN_1105_A16, tested = false), p.choice(Images.ID_FIND_X9U_IN_1105))
+  val selected = GameXOSCatalog.forProfile(p)
+  assertTrue(selected.classicUiOnly)
+  assertEquals(Images.ID_FIND_X9U_IN_1105, selected.classic.id)
+  assertEquals(Images.ID_OXYGEN17_PAD, selected.next.id)
+  val a37 = Profiles.resolve("SM-A376B", "a37x", "s5e8845").profile!!
+  assertFalse(GameXOSCatalog.forProfile(a37).classicUiOnly)
+  assertEquals(Images.ID_LINEAGE, GameXOSCatalog.forProfile(a37).classic.id)
+  assertFalse(GameXOSCatalog.forProfile(null).classicUiOnly)
   assertNull(Profiles.resolve("SM-X110", "gta9wifi", "MT8781V/CA").profile)
  }
 }
