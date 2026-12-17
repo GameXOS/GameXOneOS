@@ -1,0 +1,53 @@
+name: Publish approved GameXOS Dual APK
+on:
+  push:
+    branches: [port/gamexos-dual-preview]
+    paths: ['.github/workflows/gamexos-dual-publish.yml']
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: gamexos-dual-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+    steps:
+      - name: Download exact approved successful artifact
+        run: |
+          set -euo pipefail
+          test "$(gh run view 50135057600 --repo "$GITHUB_REPOSITORY" --json conclusion --jq .conclusion)" = success
+          gh run download 50135057600 --repo "$GITHUB_REPOSITORY" --name GameXOS-Manager-Dual-Preview --dir dist
+          (cd dist && sha256sum -c SHA256SUMS.sha256)
+          test -s dist/GameXOS-Manager-Dual-Preview.apk
+          unzip -tq dist/GameXOS-Manager-Dual-Preview.apk
+      - name: Publish APK and checksums
+        run: |
+          set -euo pipefail
+          tag=gamexos-dual-preview-1
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target ca318aeb5bffd333b3a40d312ca932ebe5ceb797 --title "GameXOS Classic & Next — Dual Preview 1" --prerelease --latest=false --notes "The approved successful build 50135057600. Includes Classic and Next cards and SM-X110 tablet profile. No separate gesture APK. Guest images and physical-device navigation remain experimental. Debug signing may differ from earlier builds. Use only compatible profiles." dist/GameXOS-Manager-Dual-Preview.apk dist/SHA256SUMS.sha256
+          fi
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | .name' | grep -Fx GameXOS-Manager-Dual-Preview.apk
+          mkdir -p verified
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern GameXOS-Manager-Dual-Preview.apk --dir verified
+          cmp dist/GameXOS-Manager-Dual-Preview.apk verified/GameXOS-Manager-Dual-Preview.apk
+      - name: Send corrected public link
+        run: |
+          python3 - <<'PY'
+          import json,os,urllib.request
+          base="https://github.com/GameXOS/OneiOS/releases"
+          apk=base+"/download/gamexos-dual-preview-1/GameXOS-Manager-Dual-Preview.apk"
+          data={"chat_id":"@gamexoschat","text":"GameXOS Classic & Next — Download link fixed!\n\nThe APK is now published on GitHub Releases. No GitHub login is required. This replaces the previous Actions artifact link.\n\nExperimental preview; physical-device testing is pending.","link_preview_options":{"is_disabled":True},"reply_markup":{"inline_keyboard":[[{"text":"Download APK","url":apk}],[{"text":"Release and checksums","url":base+"/tag/gamexos-dual-preview-1"}]]}}
+          try:
+              req=urllib.request.Request("https://api.telegram.org/bot"+os.environ["TELEGRAM_BOT_TOKEN"]+"/sendMessage",data=json.dumps(data).encode(),headers={"Content-Type":"application/json"})
+              with urllib.request.urlopen(req,timeout=25) as r: result=json.load(r)
+              if not result.get("ok"):raise RuntimeError()
+          except Exception as e:raise SystemExit("Telegram failed: "+type(e).__name__) from None
+          print("Corrected link delivered. Message ID:",result["result"]["message_id"])
+          PY
