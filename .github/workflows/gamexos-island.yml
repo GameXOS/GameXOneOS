@@ -1,4 +1,4 @@
-name: GameXOS Experimental 2
+name: GameXOS Experimental 3
 on:
   push:
     branches: [port/gamexos-android17-a37]
@@ -37,6 +37,7 @@ jobs:
           python3 -m pip install Pillow
           bash island/prepare.sh
           python3 island/host.py upstream-oneos out
+          python3 island/check.py upstream-oneos out/GameXOS-devices.json
           python3 island/catalog.py upstream-oneos image-input/GameXOS-preview.img.gz out
           bash -n upstream-oneos/switcher/assets/guest_prepare.sh
           bash -n upstream-oneos/app-android/app/src/full/assets/root/oneos_root.sh
@@ -103,5 +104,5 @@ jobs:
           (cd guest/image-input && sha256sum -c SHA256SUMS)
           (cd host && sha256sum -c OneOS-GameXOS-A37-preview.apk.sha256)
           test -s host/GameXOS-devices.json
-          gh release create gamexos-system-a37-2 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "GameXOS System 2 • Experimental" --prerelease --latest=false --notes "System image only. Requires the matching Experimental manager. 75 guest-image profiles, 19 UI-only profiles, no hardware boot verification. Never flash this file. Based on the OneOS preview 1 guest. See the device JSON and island/README.md." guest/image-input/* host/*.json
-          gh release create gamexos-manager-2 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "GameXOS Manager 2 • Experimental" --prerelease --latest=false --notes "Manager APK for GameXOS System 2 only. Debug signing may differ. Not tested on hardware." host/*.apk host/*.sha256
+          gh release create gamexos-system-a37-3 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "GameXOS System 3 • Experimental" --prerelease --latest=false --notes "System image only. Requires the matching Experimental manager. 75 guest-image profiles, 19 UI-only profiles, no hardware boot verification. Never flash this file. Based on the OneOS preview 1 guest. See the device JSON and island/README.md." guest/image-input/* host/*.json
+          gh release create gamexos-manager-3 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "GameXOS Manager 3 • Experimental" --prerelease --latest=false --notes "Manager APK for GameXOS System 3 only. Debug signing may differ. Not tested on hardware." host/*.apk host/*.sha256

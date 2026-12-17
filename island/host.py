@@ -48,3 +48,13 @@ for folder in ['app/src/full','guest/src/main']:
  dst=root/'app-android'/folder/'res/drawable/ic_launcher_foreground.xml'
  shutil.copyfile(here/'res/drawable/gx.xml',dst)
 replace(root/'app-android/app/src/full/res/values/strings.xml','<string name="app_name">OneOS</string>','<string name="app_name">GameXOS Experimental</string>')
+# The guest's return screen reads the same system_name as the startup overlay.
+replace(assets/'boot_status.sh',"lineage*) oneos_boot_name='LineageOS 24'","lineage*) oneos_boot_name='GameXOS'")
+from PIL import Image,ImageDraw
+icon=Image.new('RGBA',(1000,1000),(0,0,0,0))
+draw=ImageDraw.Draw(icon)
+draw.rounded_rectangle((0,0,999,999),radius=226,fill='#070B19')
+for radius,start,end,color in [(306,242,380,'#4c92ff'),(263,117,258,'#9975ff'),(220,0,140,'#6addff')]:
+ draw.arc((500-radius,500-radius,500+radius,500+radius),start,end,fill=color,width=46)
+draw.line((545,500,718,500),fill='#6addff',width=46)
+icon.resize((500,500),Image.Resampling.LANCZOS).save(assets/'oneos_boot_icon.png')

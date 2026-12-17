@@ -1,4 +1,4 @@
-# GameXOS system 2 · Experimental
+# GameXOS system 3 · Experimental
 
 This branch extends the exact GameXOS A37 preview 1 guest, SHA-256 8964ac181e9d249822a7c11e706d5a7865b56470d6be6244d154edbc6f05d43b. It keeps OneOS device gates, system hashes, Android Keyguard, provisioning and Quickstep services. Do not flash the guest to any partition. A manager from a different build will reject the modified guest. Preview keys are temporary and may require a clean test installation. Back up personal data before testing.
 
@@ -14,4 +14,6 @@ The system channel and manager channel have separate prerelease tags. Updates ar
 - https://github.com/nihmadev/ZFL-Launcher/tree/v0.3.0, https://github.com/nagarete/chronotif/tree/v0.4.0 and https://github.com/ajitpal/dynamic-island-android/tree/v2.4.2 are unmodified. Exact binary digests are pinned in sources.json.
 - Owner-supplied intro and animated ring assets. Boot animation is repacked into the guest product media directory.
 
-Use the GameXOS Experimental 2 workflow. It validates the original release, all input APK signatures, ext4 labels and contents, gzip round trip and the OneOS model tests before publishing. Physical validation is still required for setup flow, launcher selection, keyguard, gestures, audio, guest return, application integrity and upgrades.
+Use the GameXOS Experimental 3 workflow. It validates the original release, all input APK signatures, ext4 labels and contents, gzip round trip and the OneOS model tests before publishing. Physical validation is still required for setup flow, launcher selection, keyguard, gestures, audio, guest return, application integrity and upgrades.
+
+System updates in Settings query the public release list for numbered system tags with an image and SHA256SUMS. Only user-initiated downloads are supported. The manager channel is excluded. Use the manager and image from the same run. Preview 3 also replaces the host startup badge and the title read by the guest return screen.

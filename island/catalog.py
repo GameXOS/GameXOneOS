@@ -6,7 +6,7 @@ root=pathlib.Path(sys.argv[1]).resolve()
 image=pathlib.Path(sys.argv[2]).resolve()
 out=pathlib.Path(sys.argv[3]).resolve()
 out.mkdir(parents=True, exist_ok=True)
-tag="gamexos-system-a37-2"
+tag="gamexos-system-a37-3"
 url="https://github.com/GameXOS/OneiOS/releases/download/"+tag+"/GameXOS-preview.img.gz"
 def digest(f):
     h=hashlib.sha256(); size=0
@@ -140,7 +140,7 @@ if "val packageSetId:" not in profile_text:
 # Clearly distinguish this fork build; keep upstream updater/overlay locations unchanged.
 p=root/"app-android/app/build.gradle.kts"
 s=p.read_text()
-s=once(s,'versionName = "0.5.76"','versionName = "0.5.76-gamexos-experimental2"')
+s=once(s,'versionName = "0.5.76"','versionName = "0.5.76-gamexos-experimental3"')
 p.write_text(s)
 (out/"gamexos-image.json").write_text(json.dumps(dict(id="lineage24-infiniti",name="GameXOS",base="LineageOS 24",sdk=37,release_url=url,gz_bytes=gz_size,gz_sha256=gz_sha,raw_bytes=raw_size,raw_sha256=raw_sha,a37_boot_tested=False,preview_only=True),indent=2)+"\n")
 print((out/"gamexos-image.json").read_text())
