@@ -25,8 +25,8 @@ s=s[:start]+'''        // GameXOS only. A missing profile remains unsupported; n
         val lineage = Images.LINEAGE24
         val color = if (available.any { it.id == Images.ID_OXYGEN17_PAD }) Images.OXYGEN17_PAD else Images.FIND_X9U_IN_1105
         val entries = listOf(
-            CatalogEntry("GameXOS · LineageOS", lineage, R.drawable.os_lineage, available.any { it.id == lineage.id }),
-            CatalogEntry("GameXOS · ColorOS 17", color, R.drawable.os_coloros, available.any { it.id == color.id })
+            CatalogEntry("GameXOS · Classic", lineage, R.drawable.os_lineage, available.any { it.id == lineage.id }),
+            CatalogEntry("GameXOS · Next", color, R.drawable.os_lineage, available.any { it.id == color.id })
         )
 
 '''+s[end:]

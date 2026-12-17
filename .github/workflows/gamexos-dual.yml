@@ -61,8 +61,7 @@ jobs:
           cp upstream-oneos/app-android/app/build/outputs/apk/full/debug/app-full-debug.apk out/GameXOS-Manager-Dual-Preview.apk
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose out/GameXOS-Manager-Dual-Preview.apk
           unzip -Z1 out/GameXOS-Manager-Dual-Preview.apk | grep -E 'res/.*gamexos_card_motion.*webp'
-          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose out/GameXOSGestures.apk
-          (cd out && sha256sum GameXOS-Manager-Dual-Preview.apk GameXOSGestures.apk > SHA256SUMS.sha256)
+          (cd out && sha256sum GameXOS-Manager-Dual-Preview.apk > SHA256SUMS.sha256)
       - uses: actions/upload-artifact@v4
         with:
           name: GameXOS-Manager-Dual-Preview
