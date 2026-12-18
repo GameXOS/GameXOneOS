@@ -64,7 +64,13 @@ jobs:
           desktop_hash=$(sha256sum out/tablet-pc/GameXOS-PC-Desktop.apk | cut -d ' ' -f1)
           tools_hash=$(sha256sum out/tablet-pc/GameXOS-Device-Tools.apk | cut -d ' ' -f1)
           sh gamexos-tablet-pc/runtime/adapter.sh stage --opt-in gamexos-tablet-pc/runtime/fixtures/a9-wifi-facts.json gamexos-tablet-pc/runtime/fixtures/a9-wifi-stage.json "$RUNNER_TEMP/gamexos-pc-local" out/tablet-pc/GameXOS-PC-Desktop.apk "$desktop_hash" out/tablet-pc/GameXOS-Device-Tools.apk "$tools_hash" | tee -a build-logs/runtime.log
-      - name: Validate final preview APKs
+      - name: Build and verify original Aurora Array tablet boot animation
+        run: |
+          set -euo pipefail
+          node gamexos-tablet-pc/bootanimation/build.mjs out/tablet-pc 2>&1 | tee build-logs/bootanimation.log
+          node gamexos-tablet-pc/bootanimation/verify.mjs out/tablet-pc/GameXOS-PC-bootanimation.zip | tee -a build-logs/bootanimation.log
+          (cd out/tablet-pc; sha256sum -c GameXOS-PC-bootanimation.zip.sha256)
+      - name: Validate final preview APKs and animation
         run: |
           set -euo pipefail
           build_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' | sort -V | tail -n1)
@@ -74,7 +80,7 @@ jobs:
             unzip -tq "$apk"
             "$build_tools/apksigner" verify --verbose "$apk"
           done
-          sha256sum GameXOS-PC-Desktop.apk GameXOS-Device-Tools.apk > SHA256SUMS.sha256
+          sha256sum GameXOS-PC-Desktop.apk GameXOS-Device-Tools.apk GameXOS-PC-bootanimation.zip > SHA256SUMS.sha256
           sha256sum -c SHA256SUMS.sha256
           echo 'Build, host tests and APK signatures verified. No physical tablet, guest boot, or DeX integration tested.'
       - uses: actions/upload-artifact@v4
@@ -83,6 +89,7 @@ jobs:
           path: |
             out/tablet-pc/GameXOS-PC-Desktop.apk
             out/tablet-pc/GameXOS-Device-Tools.apk
+            out/tablet-pc/GameXOS-PC-bootanimation.zip
             out/tablet-pc/SHA256SUMS.sha256
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
@@ -105,7 +112,7 @@ jobs:
         with:
           name: GameXOS-PC-Tablet-Preview
           path: dist
-      - name: Publish immutable experimental APK preview
+      - name: Publish immutable experimental tablet preview
         id: publication
         env:
           GH_TOKEN: ${{ github.token }}
@@ -117,11 +124,11 @@ jobs:
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo 'Release already exists; preserving its immutable contents.'
           else
-            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'GameXOS PC — Tablet Desktop Preview 1' --prerelease --latest=false --notes "Original Android tablet desktop shell and Device Lab/Engine APKs for the OneOS + ColorOS 17 project. Original ColorOS apps remain untouched. Uses public Android desktop/display/window APIs where supported. Not Samsung DeX, not native firmware, not a Debian ISO. Exact upstream tablet profiles are experimental; no physical device boot, native ColorOS Control Center integration or DeX compatibility has been demonstrated. Preview signing keys may differ between builds. Source: https://github.com/$GITHUB_REPOSITORY/commit/$GITHUB_SHA" dist/GameXOS-PC-Desktop.apk dist/GameXOS-Device-Tools.apk dist/SHA256SUMS.sha256
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'GameXOS PC — Tablet Desktop Preview 1' --prerelease --latest=false --notes "Original Android tablet desktop shell and Device Lab/Engine APKs for the OneOS + ColorOS 17 project. Original ColorOS apps remain untouched. Uses public Android desktop/display/window APIs where supported. Not Samsung DeX, not native firmware, not a Debian ISO. Exact upstream tablet profiles are experimental; no physical device boot, native ColorOS Control Center integration or DeX compatibility has been demonstrated. Aurora Array is a standalone, original 960x600 Android-format bootanimation ZIP; system boot installation has not been tested or performed. Preview signing keys may differ between builds. Source: https://github.com/$GITHUB_REPOSITORY/commit/$GITHUB_SHA" dist/GameXOS-PC-Desktop.apk dist/GameXOS-Device-Tools.apk dist/GameXOS-PC-bootanimation.zip dist/SHA256SUMS.sha256
             created=true
           fi
           mkdir -p public
-          for asset in GameXOS-PC-Desktop.apk GameXOS-Device-Tools.apk SHA256SUMS.sha256; do
+          for asset in GameXOS-PC-Desktop.apk GameXOS-Device-Tools.apk GameXOS-PC-bootanimation.zip SHA256SUMS.sha256; do
             curl --proto '=https' -fLsS --retry 3 "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$asset" -o "public/$asset"
             if test "$created" = true; then cmp "dist/$asset" "public/$asset"; fi
           done
@@ -137,4 +144,6 @@ jobs:
       pages: write
       id-token: write
     with:
-      announce: false
+      announce: true
+    secrets:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}

@@ -26,7 +26,7 @@ test -f "$platform" || { echo "Install an Android SDK platform 35+." >&2; exit 1
 
 bt=""
 while IFS= read -r folder; do
-  if [[ -x "$folder/aapt2" && -x "$folder/d8" && -x "$folder/zipalign" && -x "$folder/apksigner" ]]; then
+  if [[ -x "$folder/aapt" && -x "$folder/aapt2" && -x "$folder/d8" && -x "$folder/zipalign" && -x "$folder/apksigner" ]]; then
     v="${folder##*/}"; major="${v%%.*}"
     if [[ "$major" =~ ^[0-9]+$ ]] && (( 10#$major >= 35 )); then
       bt="$folder"; break
@@ -78,11 +78,25 @@ fi
 "$bt/apksigner" verify --verbose "$work/GameXOS-PC-Desktop.apk"
 "$bt/zipalign" -c -p 4 "$work/GameXOS-PC-Desktop.apk"
 unzip -tq "$work/GameXOS-PC-Desktop.apk"
-"$bt/aapt2" dump badging "$work/GameXOS-PC-Desktop.apk" > "$work/badging.txt"
-grep -q "^package: name='com.gamexos.desktop'" "$work/badging.txt"
-grep -q "^launchable-activity: name='com.gamexos.desktop.DesktopActivity'" "$work/badging.txt"
-grep -q "^sdkVersion:'26'" "$work/badging.txt"
-grep -q "^targetSdkVersion:'35'" "$work/badging.txt"
+"$bt/aapt" dump badging "$work/GameXOS-PC-Desktop.apk" > "$work/badging.txt"
+# Use the legacy aapt badging format consistently and record actual fields.
+grep -E '^(package:|launchable-activity:|sdkVersion:|minSdkVersion:|targetSdkVersion:|uses-permission)' "$work/badging.txt" || true
+require_badging() { grep -Eq "$1" "$work/badging.txt" || { echo "APK manifest validation failed: $2" >&2; exit 1; }; }
+require_badging "^package: name='com.gamexos.desktop'" 'package name'
+# Some aapt versions omit optional badging records for HOME-capable apps.
+# Verify the binary manifest itself as a second source instead of accepting a missing check.
+"$bt/aapt" dump xmltree "$work/GameXOS-PC-Desktop.apk" AndroidManifest.xml > "$work/manifest.txt"
+if ! grep -Eq "^launchable-activity: name='com.gamexos.desktop.DesktopActivity'" "$work/badging.txt"; then
+  grep -Eq 'android:name.*="(com\.gamexos\.desktop)?\.DesktopActivity"' "$work/manifest.txt" &&
+  grep -q 'android.intent.action.MAIN' "$work/manifest.txt" &&
+  grep -q 'android.intent.category.LAUNCHER' "$work/manifest.txt" || { echo 'Launcher activity absent in binary manifest' >&2; exit 1; }
+fi
+if ! grep -Eq "^(minSdkVersion|sdkVersion):'26'" "$work/badging.txt"; then
+  grep -Eq 'android:minSdkVersion.*(0x1a|=26)' "$work/manifest.txt" || { echo 'Minimum SDK 26 not verified' >&2; exit 1; }
+fi
+if ! grep -Eq "^targetSdkVersion:'35'" "$work/badging.txt"; then
+  grep -Eq 'android:targetSdkVersion.*(0x23|=35)' "$work/manifest.txt" || { echo 'Target SDK 35 not verified' >&2; exit 1; }
+fi
 # No Android permissions, just package visibility queries.
 if grep -q '^uses-permission' "$work/badging.txt"; then
   echo "Unexpected Android permission in preview manifest." >&2; exit 1

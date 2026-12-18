@@ -88,3 +88,5 @@ The DevLog links to the project's existing YouTube channel [@GameXOS](https://ww
 The static portal has no analytics, telemetry, account sign-in, or remote form submission. The Bug Reporter should be used only to compose and review a minimal report locally. GitHub issues may be public: leave out passwords, API keys, tokens, device serial numbers, private logs and personal information. Review the issue before submitting it to the project.
 
 Use the release notes to check exact model compatibility and known limitations. Never assume a card is a validated physical-device port or that guest-image availability overrides an upstream profile gate. Submit issues to the existing project repository. Hardware validation requires a real authorized device and should be reported separately with reproducible evidence.
+
+The tablet preview release also includes the original optional Aurora Array Android-format bootanimation ZIP. The portal links it only when the published asset and combined checksum exist. It has not been installed into the actual ColorOS guest.

@@ -10,7 +10,7 @@ SDK=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
 PLATFORM="$SDK/platforms/android-35/android.jar"
 [[ -f "$PLATFORM" ]] || { echo 'Android platform 35 not installed' >&2; exit 1; }
 BUILD_TOOLS=$(find "$SDK/build-tools" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' | sort -V | tail -n1)
-for tool in aapt2 d8 zipalign apksigner; do [[ -x "$BUILD_TOOLS/$tool" ]] || { echo "Missing $tool" >&2; exit 1; }; done
+for tool in aapt aapt2 d8 zipalign apksigner; do [[ -x "$BUILD_TOOLS/$tool" ]] || { echo "Missing $tool" >&2; exit 1; }; done
 for tool in javac java jar zip unzip keytool sha256sum; do command -v "$tool" >/dev/null; done
 WORK=$(mktemp -d); trap 'rm -rf -- "$WORK"' EXIT
 mkdir "$WORK/host-tests" "$WORK/classes" "$WORK/dex"
@@ -29,9 +29,10 @@ APK="$WORK/GameXOS-Device-Tools.apk"
 "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
 "$BUILD_TOOLS/zipalign" -c -p 4 "$APK"
 unzip -tq "$APK"
-"$BUILD_TOOLS/aapt2" dump badging "$APK" | grep -F "package: name='com.gamexos.devicetools'"
+"$BUILD_TOOLS/aapt" dump badging "$APK" > "$WORK/badging.txt"
+grep -F "package: name='com.gamexos.devicetools'" "$WORK/badging.txt" || { echo "Device Tools package identity mismatch" >&2; exit 1; }
 # No broad permissions or network access in this diagnostic utility.
-if "$BUILD_TOOLS/aapt2" dump permissions "$APK" | grep -q 'uses-permission:'; then echo 'Unexpected permission' >&2; exit 1; fi
+if "$BUILD_TOOLS/aapt" dump permissions "$APK" | grep -q 'uses-permission:'; then echo 'Unexpected permission' >&2; exit 1; fi
 install -m 0644 "$APK" "$OUT/GameXOS-Device-Tools.apk"
 (cd "$OUT"; sha256sum GameXOS-Device-Tools.apk > GameXOS-Device-Tools.apk.sha256)
 echo 'APK built, signed with a temporary preview key, structurally verified; no hardware execution performed.'

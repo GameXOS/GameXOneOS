@@ -98,6 +98,9 @@ async function testData() {
   assert.equal(releaseAsset({repository:REPO,releases:[tablet]},'pc').asset.name,name);
   assert.equal(releaseAsset({repository:REPO,releases:[{...tablet,assets:[tablet.assets[0]]}]},'pc'),null);
   assert.equal(releaseAsset({repository:REPO,releases:[{...tablet,assets:[{...tablet.assets[0],url:'https://evil.invalid/app.apk'},tablet.assets[1]]}]},'pc'),null);
+  const boot='GameXOS-PC-bootanimation.zip';
+  assert.equal(releaseAsset({repository:REPO,releases:[tablet]},'boot'),null);
+  assert.equal(releaseAsset({repository:REPO,releases:[{...tablet,assets:[...tablet.assets,{name:boot,url:assetUrl(tag,boot),size:100}]}]},'boot').asset.name,boot);
   assert(Array.isArray(catalog.devlog) && catalog.devlog.length >= 3);
   for (const item of catalog.devlog) {
     assert(nonempty(item.title) && nonempty(item.summary));

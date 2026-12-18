@@ -24,8 +24,12 @@ Public interface notes: Android [ActivityOptions](https://developer.android.com/
 
 Galaxy Tab A and S families including FE/FE+ and Wi-Fi/cellular versions are target families, not blanket support. The runtime adapter checks exact upstream profile evidence; unlisted or ambiguous device/model/guest pairs fail closed. All listed Pad 4 candidates remain physical-device-unverified. Do not infer support from a similar retail name or suffix. Android Home change is user-controlled and reversible with native Settings; the preview never flashes, roots or removes system apps. A compatible ColorOS guest must already be working via OneOS.
 
+## Aurora Array boot animation
+
+The original [Aurora Array](bootanimation/README.md) 960×600 landscape bootanimation is generated and verified as a standalone ZIP (72 PNG frames, 24 fps) alongside the preview APKs. It is not installed into the guest or used to replace the stock ColorOS boot animation. The launcher separately shows a short original app cold-start intro that respects Android animation settings.
+
 ## Build and release
 
-The independent GitHub Actions workflow `gamexos-tablet-pc.yml` builds the Android desktop and Device Tools APKs and validates their package structure, signatures and SHA-256. It runs host tests and the local adapter gate. It publishes an immutable experimental prerelease `gamexos-tablet-pc-preview-1` only after those steps pass and compares the public assets with the generated content. The release is not an operating-system image; it does not establish successful tablet boot, runtime ABI compatibility, DeX support or hardware performance. No actual device has been connected to these Actions runners. No Debian ISO is built in this workflow.
+The independent GitHub Actions workflow `gamexos-tablet-pc.yml` builds the Android desktop and Device Tools APKs plus the optional animation ZIP and validates their package structure, signatures and SHA-256. It runs host tests and the local adapter gate. It publishes an immutable experimental prerelease `gamexos-tablet-pc-preview-1` only after those steps pass and compares the public assets with the generated content. The release is not an operating-system image; it does not establish successful tablet boot, runtime ABI compatibility, DeX support or hardware performance. No actual device has been connected to these Actions runners. No Debian ISO is built in this workflow.
 
 Install only on a test device after checking the actual release notes and checksums. Existing Home and system apps are kept. Preview debug keys may differ; no guarantee of updating an older APK in place.
