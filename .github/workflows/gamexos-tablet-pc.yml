@@ -173,8 +173,20 @@ jobs:
           python3 "$RUNNER_TEMP/pc-base/builder/compose.py" --base "$RUNNER_TEMP/pc-base/base.img.gz" --payload "$RUNNER_TEMP/pc-base/builder/payload" --out "$RUNNER_TEMP/pc-base/candidate" 2>&1 | tee candidate-report/build.log
           (cd "$RUNNER_TEMP/pc-base/candidate"; sha256sum -c SHA256SUMS)
           cp "$RUNNER_TEMP/pc-base/candidate/image-info.json" candidate-report/GameXOS-PC-System-Candidate-info.json
-          # The full binary has not been cleared for redistribution. Only evidence and original additions are published.
+          # Full binary upload requires independently confirmed redistribution permission.
+          gzip -t "$RUNNER_TEMP/pc-base/candidate/GameXOS-PC-System-Candidate.img.gz"
           echo 'Real complete ext4 system candidate verified in CI; no mirrored firmware uploaded. Not registered or boot-tested.'
+      - name: Upload verified full system image when redistribution is authorized
+        if: success() && vars.GAMEXOS_BASE_REDISTRIBUTION_APPROVED == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: GameXOS-PC-System-Candidate
+          path: |
+            ${{ runner.temp }}/pc-base/candidate/GameXOS-PC-System-Candidate.img.gz
+            ${{ runner.temp }}/pc-base/candidate/SHA256SUMS
+            ${{ runner.temp }}/pc-base/candidate/image-info.json
+          compression-level: 0
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
         with:
