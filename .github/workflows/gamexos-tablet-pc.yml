@@ -5,6 +5,9 @@ on:
     paths:
       - 'gamexos-tablet-pc/**'
       - 'gamexos-device-tools/**'
+      - 'gamexos-app-suite/**'
+      - 'gamexos-dual/**'
+      - '.github/workflows/gamexos-dual.yml'
       - '.github/workflows/gamexos-tablet-pc.yml'
   workflow_dispatch:
 permissions:
