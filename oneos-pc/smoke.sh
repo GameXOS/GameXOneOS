@@ -3,6 +3,14 @@ set -euo pipefail
 cd "$(dirname "$0")"
 python3 test.py
 mkdir -p out
+clang --target=aarch64-windows-msvc -ffreestanding -fshort-wchar -fno-stack-protector -Wall -Werror -c recovery.c -o recovery.obj
+lld-link /machine:arm64 /subsystem:efi_application /entry:efi_main /nodefaultlib /out:out/Recovery.efi recovery.obj
+python3 check.py --efi out/Recovery.efi
+python3 - <<'PYGEN'
+from pathlib import Path
+data=Path("out/Recovery.efi").read_bytes()
+Path("child.inc").write_text("static unsigned char recovery[]={"+",".join(map(str,data))+"};")
+PYGEN
 clang --target=aarch64-windows-msvc -ffreestanding -fshort-wchar -fno-stack-protector -Wall -Werror -c menu.c -o menu.obj
 lld-link /machine:arm64 /subsystem:efi_application /entry:efi_main /nodefaultlib /out:out/OneOS-PC-Lab.efi menu.obj
 python3 check.py --efi out/OneOS-PC-Lab.efi
@@ -11,12 +19,15 @@ qemu-system-aarch64 -machine virt -cpu cortex-a57 -m 1024 -nographic -net none -
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT
 for i in {1..90}; do
-  if grep -Fq 'RECOVERY REPORT: missing board UEFI' out/serial.log; then
+  if grep -Fq 'Recovery returned to parent EFI. No OS launched.' out/serial.log; then
     grep -Fq 'OneOS PC ARM64' out/serial.log
+    grep -Fq 'Recovery EFI started' out/serial.log
+    grep -Fq 'ACPI 2.0 RSDP checksum valid' out/serial.log
+    grep -Fq 'SM-X610 / gts9fepwifi / s5e8835' out/serial.log
     kill "$pid"
     wait "$pid"
     trap - EXIT
-    cd out; sha256sum OneOS-PC-Lab.efi OneOS-PC-QEMU-Lab.img.gz serial.log > SHA256SUMS; sha256sum -c SHA256SUMS
+    cd out; sha256sum Recovery.efi OneOS-PC-Lab.efi OneOS-PC-QEMU-Lab.img.gz serial.log > SHA256SUMS; sha256sum -c SHA256SUMS
     exit 0
   fi
   sleep 1

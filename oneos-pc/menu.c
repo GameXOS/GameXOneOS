@@ -1,21 +1,7 @@
-// ARM64 EFI application, read-only diagnostics. No OS loader is trusted yet.
-#include <stdint.h>
-#include <stddef.h>
-typedef uint64_t Status;
-typedef struct { uint16_t scan, ch; } Key;
-typedef struct Input { void *reset; Status (*read)(struct Input*,Key*); } Input;
-typedef struct Output { void *reset; Status (*write)(struct Output*,const uint16_t*); } Output;
-typedef struct {
-    uint8_t header[24]; void *vendor; uint32_t rev;
-    void *inHandle; Input *in; void *outHandle; Output *out;
-    void *errHandle,*err,*runtime;
-    struct Services { uint8_t header[24]; void *beforeStall[28]; Status (*stall)(uint64_t); } *boot;
-} System;
-_Static_assert(offsetof(System,boot)==96,"UEFI System Table");
-_Static_assert(offsetof(struct Services,stall)==248,"UEFI Stall");
-#define say(str) t->out->write(t->out,(const uint16_t*)L##str)
+#include "efi.h"
+#include "child.inc"
 Status efi_main(void *image,System *t) {
-    (void)image;
+    void *child=NULL;
     say("\r\nOneOS PC ARM64 - hardware validation required\r\n");
     say("1 Windows 11 / Tiny11 ARM64 [blocked]\r\n2 OneOS [blocked]\r\n3 Recovery report [default]\r\n");
     say("No matching approved board. Returning to firmware after diagnostics.\r\n");
@@ -27,6 +13,14 @@ Status efi_main(void *image,System *t) {
         }
         t->boot->stall(100000);
     }
-    say("RECOVERY REPORT: missing board UEFI, ACPI and drivers. No writes.\r\n");
+    Status loaded=t->boot->load(0,image,NULL,recovery,sizeof(recovery),&child);
+    if(loaded||!child){
+        say("Firmware refused recovery load. Stopping.\r\n");
+        return loaded?loaded:0x8000000000000001ULL;
+    }
+    Status rc=t->boot->start(child,NULL,NULL);
+    if(rc){say("Recovery returned an error.\r\n");return rc;}
+    say("Recovery returned to parent EFI. No OS launched.\r\n");
+    t->boot->stall(1500000);
     return 0;
 }
