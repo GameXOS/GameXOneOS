@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 python3 test.py
+python3 test_resources.py
 cc -std=c11 -Wall -Wextra -Werror acpi_test.c -o /tmp/oneos-acpi-test
 /tmp/oneos-acpi-test
 mkdir -p out

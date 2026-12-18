@@ -48,3 +48,16 @@ Obtain device-specific evidence for firmware, ACPI, storage and input, signed AR
 ### QEMU diagnostic disk
 
 The lab workflow builds a GPT disk containing a 64 MiB FAT32 EFI System Partition, re-extracts the compressed disk and boots that exact file with a temporary QEMU snapshot. Install gdisk, mtools and dosfstools alongside the QEMU dependencies. OneOS-PC-QEMU-Lab.img.gz is exclusively a virtual diagnostic disk. It contains no Windows, Android, Samsung firmware or installation payload. Never flash this disk. A successful lab build cannot trigger a public release announcement.
+
+### SM-X610 resource collection
+From oneos-pc, run `python3 x610_resources.py --report findings-SM-X610-2026-12-18.zip`
+to compare an offline Android inventory against the model and observed controller names.
+This reads two text entries without extraction. Only fixed platform names are emitted.
+With one authorized tablet connected, omit --report to query ADB without root.
+Missing or unreadable nodes are null. Raw big-endian cells require the parent bus
+ranges, address/size cells, interrupt controller and phandle definitions before
+translation. Never install these as ACPI resource descriptors. No table is injected.
+
+Recovery checks firmware-supplied ACPI roots, checksums, X_DSDT and basic ARM GIC
+records within ACPI memory descriptors. The Linux host test uses synthetic tables.
+The QEMU run checks the virtual firmware only. Neither authorizes a tablet install.
