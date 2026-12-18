@@ -3,9 +3,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 : "${SDK:?Android SDK required}"
-TOOLS="$SDK/build-tools/35.0.0"
+TOOLS="$(find "$SDK/build-tools" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' | sort -V | tail -1)"
 JAR="$SDK/platforms/android-35/android.jar"
-for tool in aapt2 d8 zipalign apksigner; do test -x "$TOOLS/$tool"; done
+for tool in aapt aapt2 d8 zipalign apksigner; do test -x "$TOOLS/$tool"; done
 test -f "$JAR"
 rm -rf build
 mkdir -p build/classes build/dex build/output
@@ -19,42 +19,57 @@ if [[ ! -f "$KEY" ]]; then
 fi
 while IFS='|' read -r id label file color symbol; do
   work="build/$id"
-  mkdir -p "$work/res/drawable"
+  mkdir -p "$work/res/drawable" "$work/res/mipmap-anydpi-v26"
+  permission=""
+  if [[ "$id" == downloads ]]; then permission='<uses-permission android:name="android.permission.INTERNET"/>'; fi
   cat > "$work/AndroidManifest.xml" <<EOF
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="tr.gamex.apps.$id" android:versionCode="2" android:versionName="0.2">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="tr.gamex.apps.$id" android:versionCode="3" android:versionName="0.3">
 <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34"/>
-<uses-permission android:name="android.permission.INTERNET"/>
+$permission
 <queries><package android:name="tr.gamex.mobile"/></queries>
-<application android:label="$label" android:icon="@drawable/icon" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false" android:usesCleartextTraffic="false">
-<activity android:name="tr.gamex.suite.MainActivity" android:exported="true">
+<application android:label="$label" android:icon="@mipmap/icon" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false" android:usesCleartextTraffic="false">
+<activity android:name="tr.gamex.suite.MainActivity" android:exported="true" android:resizeableActivity="true">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
 </activity></application></manifest>
 EOF
-  cat > "$work/res/drawable/icon.xml" <<EOF
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-<path android:fillColor="#$color" android:pathData="M24,0 H84 Q108,0 108,24 V84 Q108,108 84,108 H24 Q0,108 0,84 V24 Q0,0 24,0 Z"/>
-<path android:fillColor="#FFFFFF" android:pathData="$symbol"/>
+  # Original adaptive icon backgrounds and distinct foreground glyphs. Never replace
+  # the per-app resource with the shared brand logo.
+  cat > "$work/res/drawable/icon_bg.xml" <<EOF
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+<path android:pathData="M0,0H108V108H0Z"><aapt:attr name="android:fillColor"><gradient android:startX="6" android:startY="0" android:endX="108" android:endY="108" android:startColor="#$color" android:endColor="#132139" android:type="linear"/></aapt:attr></path>
+<path android:fillColor="#30FFFFFF" android:pathData="M0,0H108V24Q60,6 0,38Z"/>
 </vector>
 EOF
-  cp ../island/res/drawable/gx.xml "$work/res/drawable/icon.xml"
+  cat > "$work/res/drawable/icon_fg.xml" <<EOF
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+<path android:strokeColor="#ECFAFF" android:strokeWidth="4" android:strokeLineJoin="round" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="$symbol"/>
+<path android:strokeColor="#A8F3DE" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M45,83H63" android:fillColor="#00000000"/>
+</vector>
+EOF
+  cat > "$work/res/mipmap-anydpi-v26/icon.xml" <<EOF
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@drawable/icon_bg"/><foreground android:drawable="@drawable/icon_fg"/></adaptive-icon>
+EOF
   "$TOOLS/aapt2" compile --dir "$work/res" -o "$work/res.zip"
   "$TOOLS/aapt2" link -I "$JAR" --manifest "$work/AndroidManifest.xml" -o "$work/base.apk" "$work/res.zip"
   (cd build/dex && zip -q "../$id/base.apk" classes*.dex)
-  "$TOOLS/zipalign" -f 4 "$work/base.apk" "$work/aligned.apk"
-  "$TOOLS/apksigner" sign --ks "$KEY" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out "build/output/$file-0.1.apk" "$work/aligned.apk"
-  "$TOOLS/apksigner" verify --verbose "build/output/$file-0.1.apk"
-  "$TOOLS/aapt2" dump badging "build/output/$file-0.1.apk" | grep -F "package: name='tr.gamex.apps.$id'"
+  "$TOOLS/zipalign" -f -p 4 "$work/base.apk" "$work/aligned.apk"
+  "$TOOLS/apksigner" sign --ks "$KEY" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out "build/output/$file-${GAMEXOS_SUITE_SUFFIX:-0.1}.apk" "$work/aligned.apk"
+  "$TOOLS/apksigner" verify --verbose "build/output/$file-${GAMEXOS_SUITE_SUFFIX:-0.1}.apk"
+    "$TOOLS/aapt" dump badging "build/output/$file-${GAMEXOS_SUITE_SUFFIX:-0.1}.apk" > "$work/badging.txt"
+  grep -F "package: name='tr.gamex.apps.$id' versionCode='3' versionName='0.3'" "$work/badging.txt"
+  "$TOOLS/zipalign" -c -p 4 "build/output/$file-${GAMEXOS_SUITE_SUFFIX:-0.1}.apk"
+  unzip -tq "build/output/$file-${GAMEXOS_SUITE_SUFFIX:-0.1}.apk"
 done <<'APPS'
-photos|GameXOS Fotoğraflar|GameXOS-Photos|FF6B86|M22,26 H86 V82 H22 Z M28,76 H80 L62,49 L49,65 L39,56 Z
-files|GameXOS Dosyalar|GameXOS-Files|168BFF|M20,36 H48 L56,44 H88 V80 H20 Z
-music|GameXOS Müzik|GameXOS-Music|FA365D|M46,29 L79,23 V70 A11,11 0,1 1,70,59 V42 L55,45 V79 A11,11 0,1 1,46,68 Z
-calculator|GameXOS Hesap Makinesi|GameXOS-Calculator|F79A21|M25,22 H83 V86 H25 Z M31,28 V44 H77 V28 Z M32,53 H44 V65 H32 Z M49,53 H61 V65 H49 Z M66,53 H78 V65 H66 Z M32,70 H44 V80 H32 Z M49,70 H61 V80 H49 Z M66,70 H78 V80 H66 Z
-notes|GameXOS Notlar|GameXOS-Notes|E7B52C|M25,19 H83 V89 H25 Z M32,38 H76 V44 H32 Z M32,52 H76 V58 H32 Z M32,66 H68 V72 H32 Z
-clock|GameXOS Saat|GameXOS-Clock|24262E|M54,19 A35,35 0,1 1,54,89 A35,35 0,1 1,54,19 M50,30 V58 H72 V51 H57 V30 Z
-downloads|GameXOS İndirmeler|GameXOS-Downloads|3076EA|M48,21 H60 V55 H75 L54,77 L33,55 H48 Z M25,81 H83 V87 H25 Z
-controls|GameXOS Denetim Merkezi|GameXOS-Controls|626775|M23,30 H85 V38 H23 Z M23,50 H85 V58 H23 Z M23,70 H85 V78 H23 Z M35,24 H47 V44 H35 Z M60,44 H72 V64 H60 Z M42,64 H54 V84 H42 Z
-browser|GameXOS Tarayıcı|GameXOS-Browser|217BE5|M54,20 A34,34 0,1 1,54,88 A34,34 0,1 1,54,20 M75,33 L60,60 L33,75 L48,48 Z
-phone|GameXOS Telefon|GameXOS-Phone|26C768|M29,25 L45,23 L54,43 L43,52 Q49,66 61,70 L70,59 L90,67 L87,82 Q85,90 74,88 Q38,85 24,49 Q20,36 29,25 Z
+photos|GameXOS Fotoğraflar|GameXOS-Photos|C65C89|M34,38H74V70H34Z M40,64L50,54L58,62L68,50L74,60 M63,44A3,3 0,1 1,63,50A3,3 0,1 1,63,44
+files|GameXOS Dosyalar|GameXOS-Files|427FC7|M32,43V36H49L56,43H76V72H32Z M32,48H76
+music|GameXOS Müzik|GameXOS-Music|A653C2|M48,65V37L71,32V61 M48,65A7,7 0,1 1,34,65A7,7 0,1 1,48,65 M71,61A7,7 0,1 1,57,61A7,7 0,1 1,71,61
+calculator|GameXOS Hesap Makinesi|GameXOS-Calculator|C88647|M37,32H71V76H37Z M43,39H65V49H43Z M45,58H48 M58,58H61 M45,67H48 M58,67H61
+notes|GameXOS Notlar|GameXOS-Notes|BA9B42|M36,33H70V75H36Z M43,44H63 M43,54H63 M43,64H56
+clock|GameXOS Saat|GameXOS-Clock|56658C|M54,31A23,23 0,1 1,54,77A23,23 0,1 1,54,31 M54,40V54L66,61
+downloads|GameXOS İndirmeler|GameXOS-Downloads|517FC7|M54,33V62 M43,51L54,62L65,51 M34,65V74H74V65
+controls|GameXOS Denetim Merkezi|GameXOS-Controls|557F84|M33,40H75 M33,54H75 M33,68H75 M45,34V46 M63,48V60 M48,62V74
+browser|GameXOS Tarayıcı|GameXOS-Browser|427BBA|M54,31A23,23 0,1 1,54,77A23,23 0,1 1,54,31 M66,42L59,59L42,66L49,49Z
+phone|GameXOS Telefon|GameXOS-Phone|4AA784|M37,35L46,33L52,47L46,53Q50,63 60,65L66,59L77,66L74,75Q71,78 65,76Q40,69 33,43Z
 APPS
 test "$(find build/output -name '*.apk' | wc -l)" -eq 10
 (cd build/output && sha256sum *.apk > SHA256SUMS)

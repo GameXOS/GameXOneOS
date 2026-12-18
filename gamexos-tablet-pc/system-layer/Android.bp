@@ -13,3 +13,83 @@ android_app_import {
     preprocessed: true,
     product_specific: true,
 }
+
+android_app_import {
+    name: "GameXOSPCPhotos",
+    apk: "prebuilts/GameXOS-Photos-0.3.apk",
+    presigned: true,
+    preprocessed: true,
+    product_specific: true,
+}
+
+android_app_import {
+    name: "GameXOSPCFiles",
+    apk: "prebuilts/GameXOS-Files-0.3.apk",
+    presigned: true,
+    preprocessed: true,
+    product_specific: true,
+}
+
+android_app_import {
+    name: "GameXOSPCMusic",
+    apk: "prebuilts/GameXOS-Music-0.3.apk",
+    presigned: true,
+    preprocessed: true,
+    product_specific: true,
+}
+
+android_app_import {
+    name: "GameXOSPCCalculator",
+    apk: "prebuilts/GameXOS-Calculator-0.3.apk",
+    presigned: true,
+    preprocessed: true,
+    product_specific: true,
+}
+
+android_app_import {
+    name: "GameXOSPCNotes",
+    apk: "prebuilts/GameXOS-Notes-0.3.apk",
+    presigned: true,
+    preprocessed: true,
+    product_specific: true,
+}
+
+android_app_import {
+    name: "GameXOSPCClock",
+    apk: "prebuilts/GameXOS-Clock-0.3.apk",
+    presigned: true,
+    preprocessed: true,
+    product_specific: true,
+}
+
+android_app_import {
+    name: "GameXOSPCDownloads",
+    apk: "prebuilts/GameXOS-Downloads-0.3.apk",
+    presigned: true,
+    preprocessed: true,
+    product_specific: true,
+}
+
+android_app_import {
+    name: "GameXOSPCControls",
+    apk: "prebuilts/GameXOS-Controls-0.3.apk",
+    presigned: true,
+    preprocessed: true,
+    product_specific: true,
+}
+
+android_app_import {
+    name: "GameXOSPCBrowser",
+    apk: "prebuilts/GameXOS-Browser-0.3.apk",
+    presigned: true,
+    preprocessed: true,
+    product_specific: true,
+}
+
+android_app_import {
+    name: "GameXOSPCPhone",
+    apk: "prebuilts/GameXOS-Phone-0.3.apk",
+    presigned: true,
+    preprocessed: true,
+    product_specific: true,
+}

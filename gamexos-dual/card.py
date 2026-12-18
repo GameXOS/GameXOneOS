@@ -25,7 +25,7 @@ s=s[:start]+'''        // GameXOS only. A missing profile remains unsupported; n
         val selection = com.fahadali.oneos.core.model.GameXOSCatalog.forProfile(p)
         val lineage = selection.classic
         val color = selection.next
-        val entries = listOf(
+        val entries = mutableListOf(
             CatalogEntry(if (selection.classicUiOnly) "GameXOS · Classic UI (ColorOS base)" else "GameXOS · Classic", lineage, R.drawable.os_lineage, available.any { it.id == lineage.id }),
             CatalogEntry("GameXOS · Next", color, R.drawable.gamexos_next_art, available.any { it.id == color.id }),
             CatalogEntry("GameXOS · Pure", selection.pure, R.drawable.gamexos_pure_art, available.any { it.id == selection.pure.id }),
@@ -34,6 +34,9 @@ s=s[:start]+'''        // GameXOS only. A missing profile remains unsupported; n
             CatalogEntry("GameXOS · Future", selection.future, R.drawable.gamexos_future_art, available.any { it.id == selection.future.id }),
             CatalogEntry("GameXOS · Galaxy", selection.galaxy, R.drawable.gamexos_galaxy_art, available.any { it.id == selection.galaxy.id })
         )
+        if (com.fahadali.oneos.core.model.GameXOSCatalog.showPc(p)) {
+            entries.add(CatalogEntry("GameXOS PC", null, R.drawable.gamexos_pc_art, false))
+        }
 
 '''+s[end:]
 s=once(s,"newLook = com.fahadali.oneos.session.SessionPrefs.newLook(view.context)","newLook = false // A single card has no rotating drum.")
@@ -54,6 +57,27 @@ s=once(s,"manager.scrollToPositionWithOffset(target, (carousel.width - width - 2
 s=once(s,"manager.scrollToPositionWithOffset(selected, (carousel.width - width - 2 * cardSideMargin()) / 2)","manager.scrollToPositionWithOffset(selected, 0)")
 s=once(s,"p?.choice(image?.id.orEmpty())?.tested == true -> R.string.catalog_optimised","false -> R.string.catalog_optimised // Both derivative UI combinations are experimental.")
 s=once(s,'        v.contentDescription = entry.name','        v.contentDescription = entry.name\n        v.findViewById<TextView>(R.id.gamexos_card_title).text = entry.name')
+anchor='        if (image == null || !entry.supported) {'
+s=once(s,anchor,'''        if (entry.art == R.drawable.gamexos_pc_art) {
+            badge.text = getString(R.string.catalog_experimental)
+            val openPortal = View.OnClickListener {
+                val url = android.net.Uri.parse("https://gamexos.github.io/OneiOS/#pc")
+                try {
+                    ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, url))
+                } catch (_: android.content.ActivityNotFoundException) {
+                    android.widget.Toast.makeText(ctx, url.toString(), android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
+            v.findViewById<View>(R.id.systems_more).visibility = View.GONE
+            v.findViewById<View>(R.id.systems_features).visibility = View.GONE
+            v.findViewById<Button>(R.id.systems_primary).apply {
+                text = "PC preview details"
+                setOnClickListener(openPortal)
+            }
+            v.setOnClickListener(openPortal)
+            return v
+        }
+'''+anchor)
 p.write_text(s)
 layout=root/"app-android/app/src/full/res/layout/systems_card.xml"
 layout.write_text(once(layout.read_text(),'        <androidx.appcompat.widget.AppCompatButton\n            android:id="@+id/systems_features"','''        <TextView
@@ -91,6 +115,7 @@ draw.line((cx+14,cy,cx+77,cy),fill="#65E5EF",width=14)
 im.save(res/"gamexos_next_art.png")
 # Unique, original graphic for every new card; no OEM marks.
 for name,base,light,accent,shape in [
+    ("pc",(6,18,37),(19,99,125),"#82FFE3","desktop"),
     ("pure",(8,32,39),(25,112,96),"#9CF8D4","diamond"),
     ("ultra",(34,15,15),(133,47,22),"#FFC384","bolt"),
     ("vision",(20,21,30),(73,65,95),"#F4EBFF","orbit"),
@@ -105,7 +130,14 @@ for name,base,light,accent,shape in [
             px[x,y]=tuple(int(base[i]+(light[i]-base[i])*f) for i in range(3))
     d=ImageDraw.Draw(im)
     cx,cy=270,410
-    if shape=="diamond":
+    if shape=="desktop":
+        d.rounded_rectangle((138,311,402,482),radius=22,outline=accent,width=11)
+        d.line([(270,482),(270,513)],fill=accent,width=10)
+        d.rounded_rectangle((212,510,328,519),radius=4,fill=accent)
+        for i in range(5):
+            x=207+i*27
+            d.rounded_rectangle((x,441,x+18,459),radius=5,fill="#FFFFFF" if i==2 else accent)
+    elif shape=="diamond":
         d.line([(cx,cy-118),(cx+118,cy),(cx,cy+118),(cx-118,cy),(cx,cy-118)],fill=accent,width=13)
         d.ellipse((cx-38,cy-38,cx+38,cy+38),outline=accent,width=10)
     elif shape=="bolt":
@@ -176,4 +208,4 @@ s=once(s,"        if (artwork == 0) return","        if (isGameXOSCard || artwor
 p.write_text(s)
 g=root/"app-android/app/build.gradle.kts"
 g.write_text(once(g.read_text(),'versionName = "0.5.76-gamexos-experimental3"','versionName = "0.5.76-gamexos-multi-preview5"'))
-print("Seven named cards and six distinct static artworks; Classic animation retained.")
+print("Seven guest cards, tablet-only PC information card and seven static artworks; Classic animation retained.")

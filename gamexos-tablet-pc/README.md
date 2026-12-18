@@ -1,5 +1,10 @@
 # GameXOS PC — Galaxy Tab desktop project
 
+## Open Edition Android 17 system candidate (Preview 3)
+
+The separately selected open-source Android/LineageOS direction preserves all existing Next/Galaxy cards and original OEM guest choices. CI builds 12 original ordinary APKs, 10 unique adaptive app glyphs, the original ext4 additions layer, a source-product ZIP and offline system builder. The candidate job actually constructs and verifies an ext4 Android 17 system file from the pinned existing OneOS LineageOS base copy. The complete test binary is not distributed until base rights are established; see [system-image](system-image/README.md). The system candidate is NOT a supported guest for the 16 tablet profiles and is NOT registered or boot-tested. The manager's tablet PC card provides information only. The desktop now detects local input capabilities and physical peripherals, with a compact adaptive dock and no desktop-mode exit button; Android navigation and reversible Home selection are retained.
+
+
 GameXOS PC targets OneOS-hosted Android tablets, not an x86 Debian distribution. The intended guest foundation is the existing ColorOS 17 / Pad 4 profile selected by OneOS's real compatibility mechanisms. Preview 2 adds an icon-oriented workspace, movable/resizable built-in Notes/Display windows and a native installed Home handoff. It includes an optional authorized Android source-product integration layer; it does not contain ColorOS/One UI firmware, Samsung DeX system code, or a rewritten OS image.
 
 ## Architecture and integration contract

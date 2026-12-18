@@ -20,7 +20,8 @@ mapfile -t sources < <(find "$ROOT/src/main/java" -name '*.java' -type f | sort)
 javac -source 8 -target 8 -classpath "$PLATFORM" -d "$WORK/classes" "${sources[@]}"
 jar cf "$WORK/classes.jar" -C "$WORK/classes" .
 "$BUILD_TOOLS/d8" --min-api 26 --lib "$PLATFORM" --output "$WORK/dex" "$WORK/classes.jar"
-"$BUILD_TOOLS/aapt2" link -I "$PLATFORM" --manifest "$ROOT/src/main/AndroidManifest.xml" -o "$WORK/base.apk"
+"$BUILD_TOOLS/aapt2" compile --dir "$ROOT/src/main/res" -o "$WORK/resources.zip"
+"$BUILD_TOOLS/aapt2" link -I "$PLATFORM" --manifest "$ROOT/src/main/AndroidManifest.xml" -o "$WORK/base.apk" "$WORK/resources.zip"
 (cd "$WORK/dex"; zip -q "$WORK/base.apk" classes*.dex)
 "$BUILD_TOOLS/zipalign" -f -p 4 "$WORK/base.apk" "$WORK/aligned.apk"
 keytool -genkeypair -noprompt -keystore "$WORK/preview.jks" -storepass android -keypass android -alias preview -keyalg RSA -keysize 2048 -validity 3650 -dname 'CN=GameXOS preview' >/dev/null 2>&1

@@ -26,6 +26,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
+    if: github.workflow == 'GameXOS PC - Tablet desktop preview' || !contains(github.event.head_commit.message, '[pc-bundle]')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:

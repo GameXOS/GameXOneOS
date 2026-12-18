@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.gamexos.desktop" android:versionCode="2" android:versionName="0.2-preview">
+    package="com.gamexos.desktop" android:versionCode="3" android:versionName="0.3-preview">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />
     <!-- Scoped visibility for launcher activities and existing OEM package evidence only. -->
     <queries>
@@ -10,7 +10,7 @@
         <package android:name="com.sec.android.app.desktoplauncher"/>
         <package android:name="com.sec.android.desktopmode.uiservice"/>
     </queries>
-    <application android:label="GameXOS PC" android:icon="@drawable/gx_launcher_icon"
+    <application android:label="GameXOS PC" android:icon="@mipmap/gx_adaptive"
         android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false"
         android:hardwareAccelerated="true" android:usesCleartextTraffic="false"
         android:supportsRtl="true">

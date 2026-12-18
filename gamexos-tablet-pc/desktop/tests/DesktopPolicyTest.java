@@ -39,6 +39,10 @@ public final class DesktopPolicyTest {
                 new int[]{0,0,200,180}), "compact workspace window fit");
         check(Arrays.equals(NativeDesktopPolicy.fitWindow(0,0,100,100,0,180,240,220),
                 new int[]{0,0,0,0}), "zero workspace");
-        System.out.println("PASS: 22 desktop policy checks (including native Home gate and window geometry).");
+        check(InputPolicy.flags(true,true,false,true)==11,"touch and keyboard/touchpad");
+        check(InputPolicy.label(15).equals("Touch · Keyboard · Mouse · Touchpad"),"peripheral labels");
+        check(InputPolicy.label(0).equals("No input devices reported"),"no fake detection");
+        check(InputPolicy.dockIconDp(400)<InputPolicy.dockIconDp(900),"compact adaptive dock");
+        System.out.println("PASS: 26 desktop policy checks (native Home, window geometry, input and dock).");
     }
 }

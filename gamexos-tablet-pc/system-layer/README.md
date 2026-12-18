@@ -1,8 +1,8 @@
-# GameXOS PC Tablet Preview 2 — Android source-product layer
+# GameXOS PC Tablet Preview 3 — Android source-product layer
 
 This package is **not a system image**. It is an optional source-product integration
 for a builder who has an authorized, buildable Android/AOSP-based source tree.
-It packages the original GameXOS desktop and diagnostics APKs as nonprivileged
+It packages the original GameXOS desktop, ten companion APKs and diagnostics APK as nonprivileged
 product apps. It doesn't change the stock HOME default, package set, SELinux,
 signature policies, AVB, kernel, bootloader, or any existing ColorOS app.
 There are no Samsung, OPPO or OnePlus proprietary binaries included.
@@ -31,4 +31,4 @@ open that installed Home, and provides the official Samsung settings route for D
 The package indicators are observational, not a DeX launch or compatibility test.
 
 CI verifies the APKs, animation, archive contents and checksums, but does not
-execute an AOSP full system build or boot a device. No .img.gz is emitted.
+execute an AOSP full system build or boot a device. This source-product layer is distinct from the separately assembled original ext4 additions image and offline full system candidate. See ../system-image/README.md in the source repository.

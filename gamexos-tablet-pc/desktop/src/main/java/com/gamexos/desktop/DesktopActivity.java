@@ -22,6 +22,8 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.hardware.display.DisplayManager;
+import android.hardware.input.InputManager;
+import android.view.InputDevice;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -87,6 +89,10 @@ public final class DesktopActivity extends Activity {
     private List<AppEntry> filtered = new ArrayList<>();
     private SharedPreferences prefs;
     private DisplayManager displays;
+    private InputManager inputManager;
+    private boolean inputListenerRegistered;
+    private TextView inputText;
+    private TextView inputChip;
     private FrameLayout body, desktopCanvas, desktopWindows;
     private LinearLayout desktopIcons;
     private final Map<String, View> localWindows = new LinkedHashMap<>();
@@ -104,6 +110,11 @@ public final class DesktopActivity extends Activity {
     private String query = "";
     private boolean loaded;
 
+    private final InputManager.InputDeviceListener inputListener = new InputManager.InputDeviceListener(){
+        public void onInputDeviceAdded(int id){refreshInputState();}
+        public void onInputDeviceRemoved(int id){refreshInputState();}
+        public void onInputDeviceChanged(int id){refreshInputState();}
+    };
     private final DisplayManager.DisplayListener displayListener = new DisplayManager.DisplayListener() {
         @Override public void onDisplayAdded(int id) { refreshDisplayState(); }
         @Override public void onDisplayRemoved(int id) {
@@ -133,6 +144,7 @@ public final class DesktopActivity extends Activity {
         requestWindow = prefs.getBoolean("windowHint", supportsFreeform());
         nativeBridge = new NativeDesktopBridge(this);
         displays = (DisplayManager) getSystemService(DISPLAY_SERVICE);
+        inputManager = (InputManager) getSystemService(INPUT_SERVICE);
         if (state != null) {
             drawer = state.getBoolean("drawer");
             query = state.getString("query", "");
@@ -156,7 +168,11 @@ public final class DesktopActivity extends Activity {
             displays.registerDisplayListener(displayListener, main);
             displayListenerRegistered = true;
         }
-        refreshDisplayState();
+        if(inputManager!=null&&!inputListenerRegistered){
+            inputManager.registerInputDeviceListener(inputListener,main);
+            inputListenerRegistered=true;
+        }
+        refreshDisplayState(); refreshInputState();
         reloadApps();
     }
 
@@ -164,6 +180,10 @@ public final class DesktopActivity extends Activity {
         if (displays != null && displayListenerRegistered) {
             displays.unregisterDisplayListener(displayListener);
             displayListenerRegistered = false;
+        }
+        if(inputManager!=null&&inputListenerRegistered){
+            inputManager.unregisterInputDeviceListener(inputListener);
+            inputListenerRegistered=false;
         }
         super.onPause();
     }
@@ -293,7 +313,7 @@ public final class DesktopActivity extends Activity {
 
         // Workspace header: the active display is real, measured at runtime.
         LinearLayout header = row();
-        header.setBackground(panel(Color.argb(195, 13, 39, 43), 15));
+        header.setBackground(panel(Color.argb(120, 13, 28, 42), 14));
         header.setPadding(dp(12), dp(7), dp(10), dp(7));
         ImageView mark = new ImageView(this);
         mark.setImageResource(com.gamexos.desktop.R.drawable.gx_launcher_icon);
@@ -311,10 +331,11 @@ public final class DesktopActivity extends Activity {
         displayButtonLabel.setOnClickListener(v -> chooseDisplay());
         header.addView(displayButtonLabel, new LinearLayout.LayoutParams(-2, dp(45)));
         gap(header, 5, true);
-        Button nativeButton = button("Native", false);
-        nativeButton.setContentDescription("Native Samsung Home and desktop options");
-        nativeButton.setOnClickListener(v -> showNativeDesktop());
-        header.addView(nativeButton, new LinearLayout.LayoutParams(-2, dp(45)));
+        inputChip = text("Input", 12, INK, true);
+        inputChip.setPadding(dp(10),dp(9),dp(10),dp(9));
+        inputChip.setGravity(Gravity.CENTER);inputChip.setBackground(clickableBg(SURFACE,10));
+        inputChip.setFocusable(true);inputChip.setOnClickListener(v->openLocalWindow("Display"));
+        header.addView(inputChip,new LinearLayout.LayoutParams(-2,dp(40)));
         workspace.addView(header, wrap());
         gap(workspace, 12, false);
         body = new FrameLayout(this);
@@ -322,17 +343,17 @@ public final class DesktopActivity extends Activity {
         gap(workspace, 12, false);
 
         LinearLayout bar = row();
-        bar.setPadding(dp(7), dp(7), dp(7), dp(7));
-        bar.setBackground(panel(Color.argb(239, 15, 39, 43), 19));
+        bar.setPadding(dp(5), dp(3), dp(5), dp(3));
+        bar.setBackground(panel(Color.argb(221, 20, 34, 50), 17));
         appsButton = button("Menu", true);
         appsButton.setContentDescription("Open application launcher");
         appsButton.setOnClickListener(v -> showDrawer(false));
-        bar.addView(appsButton, new LinearLayout.LayoutParams(-2, dp(48)));
+        bar.addView(appsButton, new LinearLayout.LayoutParams(-2, dp(44)));
         gap(bar, 6, true);
         desktopButton = button("Home", false);
         desktopButton.setContentDescription("Return to desktop workspace");
         desktopButton.setOnClickListener(v -> showDesktop());
-        bar.addView(desktopButton, new LinearLayout.LayoutParams(-2, dp(48)));
+        bar.addView(desktopButton, new LinearLayout.LayoutParams(-2, dp(44)));
 
         HorizontalScrollView shortcuts = new HorizontalScrollView(this);
         shortcuts.setHorizontalScrollBarEnabled(false);
@@ -340,16 +361,22 @@ public final class DesktopActivity extends Activity {
         barPins = row();
         barPins.setPadding(dp(4), 0, dp(4), 0);
         shortcuts.addView(barPins, new FrameLayout.LayoutParams(-2, -1));
-        bar.addView(shortcuts, new LinearLayout.LayoutParams(0, dp(48), 1));
+        bar.addView(shortcuts, new LinearLayout.LayoutParams(0, dp(44), 1));
         gap(bar, 6, true);
         Button controls = button("Controls", false);
         controls.setContentDescription("Open Android system control panels and settings");
-        controls.setOnClickListener(v -> chooseControls());
-        bar.addView(controls, new LinearLayout.LayoutParams(-2, dp(48)));
-        workspace.addView(bar, wrap());
+        controls.setOnClickListener(v -> {
+            Intent panel = getPackageManager().getLaunchIntentForPackage("tr.gamex.apps.controls");
+            if (panel == null || !tryStart(panel)) chooseControls();
+        });
+        controls.setOnLongClickListener(v -> { chooseControls(); return true; });
+        bar.addView(controls, new LinearLayout.LayoutParams(-2, dp(44)));
+        LinearLayout.LayoutParams dock = new LinearLayout.LayoutParams(widthDp()>=700?dp(Math.min(widthDp()-36,920)):-1,-2);
+        dock.gravity=Gravity.CENTER_HORIZONTAL;
+        workspace.addView(bar,dock);
         setContentView(root);
         root.requestApplyInsets();
-        renderPins();
+        renderPins();refreshInputState();
         if (drawer) showDrawer(false); else showDesktop();
     }
 
@@ -455,7 +482,7 @@ public final class DesktopActivity extends Activity {
 
     private void showDesktop() {
         drawer = false; hideKeyboard(); searchBox = null; adapter = null; appGrid = null; appCount = null; windowButton=null;
-        body.removeAllViews(); displayText = null; localWindows.clear();
+        body.removeAllViews(); displayText = null; localWindows.clear();inputText=null;
         desktopCanvas = new FrameLayout(this);
         body.addView(desktopCanvas,new FrameLayout.LayoutParams(-1,-1));
         ScrollView iconScroll = new ScrollView(this);
@@ -528,6 +555,8 @@ public final class DesktopActivity extends Activity {
             content.addView(text(metrics.widthPixels+" × "+metrics.heightPixels+" px",22,INK,true));
             content.addView(text(Math.round(activeDisplay().getRefreshRate())+" Hz · "+widthDp()+" dp",14,MINT,false));
             content.addView(text(availableDisplays().size()+" displays · Native freeform: "+(supportsFreeform()?"advertised":"not advertised"),12,MUTED,false));
+            inputText=text(InputPolicy.label(inputFlags()),14,MINT,true);
+            content.addView(inputText,wrap());
             Button select=button("Choose display",false);select.setOnClickListener(v->chooseDisplay());content.addView(select,wrap());
             Button settings=button("Display settings",false);settings.setOnClickListener(v->launchSettings(Settings.ACTION_DISPLAY_SETTINGS));content.addView(settings,wrap());
             scroll.addView(content);window.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
@@ -540,7 +569,7 @@ public final class DesktopActivity extends Activity {
         desktopWindows.addView(window,params);localWindows.put(name,window);
         window.post(()->{if(window.getParent()==desktopWindows)applyWindowGeometry(window,params.leftMargin,params.topMargin,params.width,params.height);});
         hide.setOnClickListener(v->{hideKeyboard();window.setVisibility(View.GONE);});
-        close.setOnClickListener(v->{hideKeyboard();desktopWindows.removeView(window);localWindows.remove(name);});
+        close.setOnClickListener(v->{hideKeyboard();desktopWindows.removeView(window);localWindows.remove(name);if("Display".equals(name))inputText=null;});
         final int[][] restore={null};
         maximize.setOnClickListener(v->{
             FrameLayout.LayoutParams current=(FrameLayout.LayoutParams)window.getLayoutParams();
@@ -598,7 +627,7 @@ public final class DesktopActivity extends Activity {
     private void showDrawer(boolean focusSearch) {
         drawer = true;
         body.removeAllViews();
-        localWindows.clear(); desktopIcons = null; desktopWindows = null;
+        localWindows.clear(); inputText=null; desktopIcons = null; desktopWindows = null;
         displayText = null;
         LinearLayout panel = column();
         panel.setPadding(dp(15), dp(13), dp(15), dp(13));
@@ -791,7 +820,7 @@ public final class DesktopActivity extends Activity {
             image.setImageDrawable(app.icon != null ? app.icon : getPackageManager().getDefaultActivityIcon());
             FrameLayout.LayoutParams iconP = new FrameLayout.LayoutParams(dp(30), dp(30), Gravity.CENTER);
             frame.addView(image, iconP);
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(44), dp(44));
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(InputPolicy.dockIconDp(widthDp())), dp(42));
             p.setMargins(dp(3), 0, dp(3), 0);
             barPins.addView(frame, p);
         }
@@ -825,6 +854,29 @@ public final class DesktopActivity extends Activity {
         return activeDisplay();
     }
 
+    private int inputFlags() {
+        int flags=0;
+        if(inputManager!=null){
+            for(int id:inputManager.getInputDeviceIds()){
+                InputDevice d=inputManager.getInputDevice(id);
+                if(d==null||d.isVirtual())continue;
+                flags|=InputPolicy.flags(d.supportsSource(InputDevice.SOURCE_TOUCHSCREEN),
+                    d.supportsSource(InputDevice.SOURCE_KEYBOARD)&&d.getKeyboardType()==InputDevice.KEYBOARD_TYPE_ALPHABETIC,
+                    d.supportsSource(InputDevice.SOURCE_MOUSE),d.supportsSource(InputDevice.SOURCE_TOUCHPAD));
+            }
+        }
+        // Physical touchscreen feature remains a capability hint if the device list is incomplete.
+        if(getPackageManager().hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN))flags|=InputPolicy.TOUCH;
+        return flags;
+    }
+    private void refreshInputState(){
+        int flags=inputFlags();
+        if(inputText!=null)inputText.setText(InputPolicy.label(flags));
+        if(inputChip!=null){
+            inputChip.setText((flags&(InputPolicy.KEYBOARD|InputPolicy.MOUSE|InputPolicy.TOUCHPAD))!=0?"Input +":"Input");
+            inputChip.setContentDescription("Input detection: "+InputPolicy.label(flags));
+        }
+    }
     private void refreshDisplayState() {
         Display active = activeDisplay();
         Display target = chosenDisplay();
@@ -905,7 +957,7 @@ public final class DesktopActivity extends Activity {
     }
 
     private void chooseControls() {
-        List<String> labels = Arrays.asList("Network and internet", "Sound and volume", "Display settings", "App notification settings", "All system settings", "Choose default home app");
+        List<String> labels = Arrays.asList("Network and internet", "Sound and volume", "Display settings", "App notification settings", "All system settings", "Default Home", "Native desktop information", "Bluetooth and input devices");
         new AlertDialog.Builder(this).setTitle("System controls")
                 .setItems(labels.toArray(new String[0]), (dialog, index) -> {
                     if (index == 0) {
@@ -917,7 +969,9 @@ public final class DesktopActivity extends Activity {
                     } else if (index == 2) launchSettings(Settings.ACTION_DISPLAY_SETTINGS);
                     else if (index == 3) chooseNotificationApp();
                     else if (index == 4) launchSettings(Settings.ACTION_SETTINGS);
-                    else launchSettings(Settings.ACTION_HOME_SETTINGS);
+                    else if(index==5) launchSettings(Settings.ACTION_HOME_SETTINGS);
+                    else if(index==6) showNativeDesktop();
+                    else launchSettings(Settings.ACTION_BLUETOOTH_SETTINGS);
                 }).setNegativeButton("Close", null).show();
     }
 
@@ -988,7 +1042,7 @@ public final class DesktopActivity extends Activity {
         @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
             if (w <= 0 || h <= 0) return;
             gradient = new LinearGradient(0, 0, w, h,
-                    new int[] {Color.rgb(10, 34, 41), Color.rgb(35, 79, 77), Color.rgb(13, 27, 47)},
+                    new int[] {Color.rgb(9, 23, 39), Color.rgb(29, 63, 86), Color.rgb(12, 24, 48)},
                     null, Shader.TileMode.CLAMP);
             sweep.reset();
             sweep.moveTo(w * .35f, -h * .06f);

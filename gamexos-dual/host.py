@@ -49,7 +49,7 @@ replace(p,'# End GameXOS\n# GameXOS dual preview','fi\n# End GameXOS\n# GameXOS 
 # Do not stage the Lineage-specific GameXOS setup activity on ColorOS.
 # No separate gestures APK is included.
 g=root/'app-android/app/build.gradle.kts'
-replace(g,'versionCode = 219','versionCode = 226')
+replace(g,'versionCode = 219','versionCode = 227')
 print("Dual guest APK staging configured; stock ColorOS image pins retained.")
 # Retain the exact upstream device profile and package set.
 phones=json.loads((root/'docs/devices.json').read_text())['phones']
@@ -59,9 +59,18 @@ assert any(s['image']=='oxygenos17-opd2514' and s['set']=='oxygen17pad' and not 
 assert any(s['image']=='coloros17-findx9u-in-1105' and s['set']=='x9u-in-1105-a16' and not s['tested'] for s in tab['systems'])
 assert not any(s['image']=='lineage24-infiniti' for s in tab['systems'])
 model=root/'app-android/core/model/src/main/kotlin/com/fahadali/oneos/core/model'
+registry=json.loads((pathlib.Path(__file__).resolve().parents[1]/'gamexos-tablet-pc/runtime/profiles.json').read_text())['profiles']
+assert len({r['id'] for r in registry})==16
+for r in registry:
+ upstream=next(p for p in phones if p['id']==r['id'])
+ assert upstream['enabled'] and all(upstream[k]==r[k] for k in ('model','codename','chip')),r
+ assert all(any(all(s[k]==c[k] for k in ('image','set','tested')) for s in upstream['systems']) for c in r['choices']),r
+ids=', '.join(json.dumps(r['id']) for r in registry)
 (model/'GameXOSCatalog.kt').write_text("""package com.fahadali.oneos.core.model
 /** Select only existing supported upstream image IDs, never change profile gates. */
 object GameXOSCatalog {
+ private val tabletIds = setOf("""+ids+""")
+ fun showPc(p: PhoneProfile?): Boolean = p != null && p.id in tabletIds
  data class Selection(val classic: ImageRef, val next: ImageRef, val classicUiOnly: Boolean, val pure: ImageRef, val ultra: ImageRef, val vision: ImageRef, val future: ImageRef, val galaxy: ImageRef)
  fun forProfile(p: PhoneProfile?): Selection {
   val available = p?.images().orEmpty()
@@ -94,6 +103,10 @@ class GameXOSTabA9Test {
   assertEquals(Images.ID_FIND_X9U_IN_1105, selected.classic.id)
   assertEquals(Images.ID_OXYGEN17_PAD, selected.next.id)
   val a37 = Profiles.resolve("SM-A376B", "a37x", "s5e8845", Profiles.RELEASE).profile!!
+  assertTrue(GameXOSCatalog.showPc(p))
+  assertTrue(GameXOSCatalog.showPc(Profiles.resolve("SM-X115", "gta9", "MT8781V/CA", Profiles.RELEASE).profile))
+  assertFalse(GameXOSCatalog.showPc(null))
+  assertFalse(GameXOSCatalog.showPc(a37))
   assertFalse(GameXOSCatalog.forProfile(a37).classicUiOnly)
   assertEquals(Images.ID_LINEAGE, GameXOSCatalog.forProfile(a37).classic.id)
   val phone = GameXOSCatalog.forProfile(a37)

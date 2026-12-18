@@ -13,6 +13,14 @@ concurrency:
   group: gamexos-tablet-pc-preview
   cancel-in-progress: false
 jobs:
+  manager:
+    uses: ./.github/workflows/gamexos-dual.yml
+    permissions:
+      contents: write
+      packages: read
+    secrets:
+      GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
+      GH_PACKAGES_USER: ${{ secrets.GH_PACKAGES_USER }}
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -53,6 +61,29 @@ jobs:
         run: |
           set -euo pipefail
           bash gamexos-device-tools/build.sh "$PWD/out/tablet-pc" 2>&1 | tee build-logs/device-tools.log
+      - name: Build all ten original companion apps and verify distinct adaptive icons
+        run: |
+          set -euo pipefail
+          GAMEXOS_SUITE_SUFFIX=0.3 bash gamexos-app-suite/build.sh 2>&1 | tee build-logs/companions.log
+          (cd gamexos-app-suite/build/output; sha256sum -c SHA256SUMS)
+          cp gamexos-app-suite/build/output/*.apk out/tablet-pc/
+          python3 - <<'PY'
+          import hashlib, pathlib, zipfile
+          base=pathlib.Path("gamexos-app-suite/build/output")
+          apps=sorted(base.glob("*.apk"))
+          assert len(apps)==10
+          icons=set()
+          for app in apps:
+              with zipfile.ZipFile(app) as z:
+                  assert z.testzip() is None
+                  names=[n for n in z.namelist() if n.endswith("/icon_fg.xml")]
+                  assert len(names)==1, (app,names)
+                  icons.add(hashlib.sha256(z.read(names[0])).hexdigest())
+          assert len(icons)==10, "companion adaptive foregrounds are not unique"
+          with zipfile.ZipFile("out/tablet-pc/GameXOS-PC-Companion-Apps.zip","w",zipfile.ZIP_STORED) as z:
+              for f in apps+[base/"SHA256SUMS"]:z.write(f,f.name)
+          print("PASS: 10 separate APK package identities and 10 unique compiled adaptive icon glyphs")
+          PY
       - name: Test tablet runtime integration gate
         run: |
           set -euo pipefail
@@ -70,18 +101,28 @@ jobs:
           node gamexos-tablet-pc/bootanimation/build.mjs out/tablet-pc 2>&1 | tee build-logs/bootanimation.log
           node gamexos-tablet-pc/bootanimation/verify.mjs out/tablet-pc/GameXOS-PC-bootanimation.zip | tee -a build-logs/bootanimation.log
           (cd out/tablet-pc; sha256sum -c GameXOS-PC-bootanimation.zip.sha256)
-      - name: Validate final preview APKs and animation
+      - name: Prepare filesystem tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y e2fsprogs
+      - name: Verify packages, create Android product layer and original ext4 additions image
         run: |
           set -euo pipefail
           build_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' | sort -V | tail -n1)
           cd out/tablet-pc
-          for apk in GameXOS-PC-Desktop.apk GameXOS-Device-Tools.apk; do
+          for apk in GameXOS-PC-Desktop.apk GameXOS-Device-Tools.apk GameXOS-*-0.3.apk; do
             test -s "$apk"
             unzip -tq "$apk"
             "$build_tools/apksigner" verify --verbose "$apk"
           done
+          for apk in GameXOS-PC-Desktop.apk GameXOS-Device-Tools.apk; do
+            "$build_tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/pc-badging"
+            grep -F "versionCode='3' versionName='0.3-preview'" "$RUNNER_TEMP/pc-badging"
+          done
           python3 ../../gamexos-tablet-pc/system-layer/assemble.py "$PWD"
-          sha256sum GameXOS-PC-Desktop.apk GameXOS-Device-Tools.apk GameXOS-PC-bootanimation.zip GameXOS-PC-Android-Product-Layer.zip > SHA256SUMS.sha256
+          command -v mke2fs; command -v debugfs; command -v e2fsck
+          python3 ../../gamexos-tablet-pc/system-image/package.py "$PWD"
+          sha256sum GameXOS-PC-Desktop.apk GameXOS-Device-Tools.apk GameXOS-PC-bootanimation.zip GameXOS-PC-Android-Product-Layer.zip GameXOS-PC-Companion-Apps.zip GameXOS-PC-Original-System-Layer.img.gz GameXOS-PC-System-Builder.zip > SHA256SUMS.sha256
           sha256sum -c SHA256SUMS.sha256
           echo 'Build, host tests and APK signatures verified. No physical tablet, guest boot, or DeX integration tested.'
       - uses: actions/upload-artifact@v4
@@ -92,6 +133,9 @@ jobs:
             out/tablet-pc/GameXOS-Device-Tools.apk
             out/tablet-pc/GameXOS-PC-bootanimation.zip
             out/tablet-pc/GameXOS-PC-Android-Product-Layer.zip
+            out/tablet-pc/GameXOS-PC-Companion-Apps.zip
+            out/tablet-pc/GameXOS-PC-Original-System-Layer.img.gz
+            out/tablet-pc/GameXOS-PC-System-Builder.zip
             out/tablet-pc/SHA256SUMS.sha256
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
@@ -100,9 +144,43 @@ jobs:
           name: GameXOS-PC-Tablet-build-logs
           path: build-logs/
           if-no-files-found: warn
+  system_candidate:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: GameXOS-PC-Tablet-Preview
+          path: dist
+      - name: Prepare filesystem tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y e2fsprogs
+      - name: Verify and reconstruct actual offline LineageOS-based system candidate
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pc-base" candidate-report
+          (cd dist; sha256sum -c SHA256SUMS.sha256)
+          unzip -q dist/GameXOS-PC-System-Builder.zip -d "$RUNNER_TEMP/pc-base/builder"
+          curl --proto '=https' --proto-redir '=https' --fail --location --retry 3 --max-time 1200 --output "$RUNNER_TEMP/pc-base/base.img.gz" 'https://downloads.sourceforge.net/project/oneos-mirror/images/OneOS_LineageOS24_OnePlus15.img.gz'
+          python3 "$RUNNER_TEMP/pc-base/builder/compose.py" --base "$RUNNER_TEMP/pc-base/base.img.gz" --payload "$RUNNER_TEMP/pc-base/builder/payload" --out "$RUNNER_TEMP/pc-base/candidate" 2>&1 | tee candidate-report/build.log
+          (cd "$RUNNER_TEMP/pc-base/candidate"; sha256sum -c SHA256SUMS)
+          cp "$RUNNER_TEMP/pc-base/candidate/image-info.json" candidate-report/GameXOS-PC-System-Candidate-info.json
+          # The full binary has not been cleared for redistribution. Only evidence and original additions are published.
+          echo 'Real complete ext4 system candidate verified in CI; no mirrored firmware uploaded. Not registered or boot-tested.'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: GameXOS-PC-System-Candidate-Report
+          path: candidate-report/
+          if-no-files-found: warn
   publish:
     if: github.ref == 'refs/heads/port/gamexos-dual-preview'
-    needs: build
+    needs: [build, system_candidate, manager]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -114,23 +192,30 @@ jobs:
         with:
           name: GameXOS-PC-Tablet-Preview
           path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: GameXOS-PC-System-Candidate-Report
+          path: report
       - name: Publish immutable experimental tablet preview
         id: publication
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=gamexos-tablet-pc-preview-2
+          tag=gamexos-tablet-pc-preview-3
           (cd dist; sha256sum -c SHA256SUMS.sha256)
+          test -s report/GameXOS-PC-System-Candidate-info.json
+          cp report/GameXOS-PC-System-Candidate-info.json dist/
+          (cd dist; sha256sum GameXOS-PC-Desktop.apk GameXOS-Device-Tools.apk GameXOS-PC-bootanimation.zip GameXOS-PC-Android-Product-Layer.zip GameXOS-PC-Companion-Apps.zip GameXOS-PC-Original-System-Layer.img.gz GameXOS-PC-System-Builder.zip GameXOS-PC-System-Candidate-info.json > SHA256SUMS.sha256)
           created=false
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo 'Release already exists; preserving its immutable contents.'
           else
-            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'GameXOS PC — Tablet Desktop Preview 2' --prerelease --latest=false --notes "Icon-oriented original desktop, movable internal Notes/Display windows, scoped installed Samsung Home handoff and official DeX settings route, Device Lab/Engine APKs and optional Android source-product preinstall layer. Original ColorOS apps remain untouched. Uses public Android desktop/display/window APIs where supported. No Samsung binaries; no private DeX service activation, no native firmware or Debian ISO. The source-product layer requires a compatible authorized Android source tree; it is not a system image. Exact upstream tablet profiles are experimental; no physical device boot, native ColorOS Control Center integration or DeX compatibility has been demonstrated. Aurora Array is a standalone, original 960x600 Android-format bootanimation ZIP; system boot installation has not been tested or performed. Preview signing keys may differ between builds. Source: https://github.com/$GITHUB_REPOSITORY/commit/$GITHUB_SHA" dist/GameXOS-PC-Desktop.apk dist/GameXOS-Device-Tools.apk dist/GameXOS-PC-bootanimation.zip dist/GameXOS-PC-Android-Product-Layer.zip dist/SHA256SUMS.sha256
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'GameXOS PC — Open Edition System Preview 3' --prerelease --latest=false --notes "A real Android 17 LineageOS-based ext4 SYSTEM CANDIDATE was assembled and verified offline, including twelve original GameXOS APKs and Aurora Array. Only ORIGINAL additions, source-product layer, companion bundle, builder and candidate evidence are published: the complete test binary is not redistributed because base redistribution rights are unverified. The original additions .img.gz is NOT a bootable ROM. Actual tablet ABI, OneOS catalog registration, default Home selection and physical boot remain unverified. Existing ColorOS/One UI guests are untouched. Preview signing keys can differ. Source: https://github.com/$GITHUB_REPOSITORY/commit/$GITHUB_SHA" dist/GameXOS-PC-Desktop.apk dist/GameXOS-Device-Tools.apk dist/GameXOS-PC-bootanimation.zip dist/GameXOS-PC-Android-Product-Layer.zip dist/GameXOS-PC-Companion-Apps.zip dist/GameXOS-PC-Original-System-Layer.img.gz dist/GameXOS-PC-System-Builder.zip dist/GameXOS-PC-System-Candidate-info.json dist/SHA256SUMS.sha256
             created=true
           fi
           mkdir -p public
-          for asset in GameXOS-PC-Desktop.apk GameXOS-Device-Tools.apk GameXOS-PC-bootanimation.zip GameXOS-PC-Android-Product-Layer.zip SHA256SUMS.sha256; do
+          for asset in GameXOS-PC-Desktop.apk GameXOS-Device-Tools.apk GameXOS-PC-bootanimation.zip GameXOS-PC-Android-Product-Layer.zip GameXOS-PC-Companion-Apps.zip GameXOS-PC-Original-System-Layer.img.gz GameXOS-PC-System-Builder.zip GameXOS-PC-System-Candidate-info.json SHA256SUMS.sha256; do
             curl --proto '=https' -fLsS --retry 3 "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$asset" -o "public/$asset"
             if test "$created" = true; then cmp "dist/$asset" "public/$asset"; fi
           done

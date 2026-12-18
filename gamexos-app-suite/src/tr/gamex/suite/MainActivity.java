@@ -24,7 +24,7 @@ import java.util.Locale;
 public final class MainActivity extends Activity {
     private LinearLayout body;
     private int fg, bg, card, muted;
-    private final int blue=0xff087fff;
+    private int blue;
     private String mode;
     private MediaPlayer player;
     private MediaSession session;
@@ -50,7 +50,7 @@ public final class MainActivity extends Activity {
     private TextView button(String title,Runnable action){
         TextView v=text(title,17,blue,true);v.setGravity(Gravity.CENTER_VERTICAL);v.setPadding(dp(18),dp(16),dp(18),dp(16));v.setBackground(rounded(card,24));
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(8);body.addView(v,p);
-        v.setClickable(true);v.setFocusable(true);v.setOnClickListener(w->{w.animate().scaleX(.97f).scaleY(.97f).setDuration(75).withEndAction(()->{w.animate().scaleX(1).scaleY(1).setDuration(120).start();action.run();}).start();});return v;
+        v.setClickable(true);v.setFocusable(true);v.setOnClickListener(w->action.run());return v;
     }
     private EditText input(String hint){
         EditText e=new EditText(this);e.setTextColor(fg);e.setHintTextColor(muted);e.setTextSize(17);e.setHint(hint);e.setPadding(dp(16),dp(12),dp(16),dp(12));e.setBackground(rounded(card,18));
@@ -62,21 +62,27 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         boolean dark=(getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;
-        bg=dark?0xff000000:0xfff2f2f7;card=dark?0xff1c1c1e:Color.WHITE;fg=dark?Color.WHITE:0xff17171a;muted=dark?0xffa2a2aa:0xff68686e;
+        bg=dark?0xff101a2a:0xffedf2f7;card=dark?0xff203149:0xffffffff;fg=dark?0xffedf8ff:0xff23364b;muted=dark?0xffa8bbce:0xff53697f;blue=dark?0xff92dfcd:0xff176c72;
         getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);
         if(!dark)getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         mode=getPackageName().substring(getPackageName().lastIndexOf('.')+1);
         ScrollView sc=new ScrollView(this);sc.setFillViewport(true);sc.setBackgroundColor(bg);
-        body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);body.setPadding(dp(18),dp(52),dp(18),dp(26));sc.addView(body);setContentView(sc);
-        TextView tag=text("GameXOS   •   Experimental",12,muted,true);body.addView(tag);gap(9);
-        TextView title=text(getApplicationInfo().loadLabel(getPackageManager()).toString(),34,fg,true);body.addView(title);gap(18);
+        body=new LinearLayout(this);body.setOrientation(LinearLayout.VERTICAL);int available=getResources().getConfiguration().screenWidthDp;
+        body.setPadding(dp(20),dp(25),dp(20),dp(26));
+        int width=available>=700?dp(Math.min(720,available-44)):-1;
+        sc.addView(body,new FrameLayout.LayoutParams(width,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL));setContentView(sc);
+        LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView logo=new ImageView(this);logo.setImageDrawable(getApplicationInfo().loadIcon(getPackageManager()));
+        header.addView(logo,new LinearLayout.LayoutParams(dp(50),dp(50)));
+        TextView title=text(getApplicationInfo().loadLabel(getPackageManager()).toString(),27,fg,true);
+        title.setPadding(dp(12),0,0,0);header.addView(title,new LinearLayout.LayoutParams(0,-2,1));body.addView(header);gap(16);
         switch(mode){
             case "photos": photos();break;case "files": files();break;case "music": music();break;
             case "calculator": calculator();break;case "notes": notes();break;case "clock": clock();break;
             case "downloads": downloads();break;case "controls": controls();break;case "browser": browser();break;case "phone": phone();break;
             default:desc("Uygulama bulunamadı.");
         }
-        body.setScaleX(.95f);body.setScaleY(.95f);body.setAlpha(0);body.setTranslationY(dp(12));body.animate().scaleX(1).scaleY(1).alpha(1).translationY(0).setDuration(280).start();
+        if(android.animation.ValueAnimator.areAnimatorsEnabled()){body.setAlpha(0);body.animate().alpha(1).setDuration(180).start();}
     }
     private void photos(){
         desc("Cihazındaki bir fotoğrafı seç ve görüntüle.");button("Fotoğraf seç",()->picker("image/*",11));
@@ -154,11 +160,23 @@ public final class MainActivity extends Activity {
     }
     private void controls(){
         desc("Android'in gerçek sistem ayarlarını aç. Root veya sistem değiştirme gerektirmez.");
-        button("Wi-Fi",()->launch(new Intent(Settings.Panel.ACTION_WIFI)));button("Ses",()->launch(new Intent(Settings.Panel.ACTION_VOLUME)));
+        button("İnternet",()->launch(new Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)));button("Ses",()->launch(new Intent(Settings.Panel.ACTION_VOLUME)));
+        button("Ekran",()->launch(new Intent(Settings.ACTION_DISPLAY_SETTINGS)));button("Bildirimler",()->launch(new Intent(Settings.ACTION_NOTIFICATION_SETTINGS)));
         button("Bluetooth",()->launch(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));button("Uçak modu",()->launch(new Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS)));
-        button("Pil",()->launch(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY)));button("GameXOS Ayarları",()->{Intent i=getPackageManager().getLaunchIntentForPackage("tr.gamex.mobile");if(i==null)toast("Ayarlar 0.6 kurulu değil.");else launch(i);});
+        button("Pil",()->launch(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY)));button("GameXOS Ayarları",()->{Intent i=getPackageManager().getLaunchIntentForPackage("tr.gamex.mobile");if(i==null)launch(new Intent(Settings.ACTION_SETTINGS));else launch(i);});
     }
     private void browser(){desc("HTTPS adresini varsayılan Android tarayıcısında aç.");EditText e=input("https://…");e.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI);gap(12);button("Aç",()->{Uri u=Uri.parse(e.getText().toString().trim());if("https".equalsIgnoreCase(u.getScheme())&&u.getHost()!=null)launch(new Intent(Intent.ACTION_VIEW,u));else toast("HTTPS adresi gir.");});}
     private void phone(){desc("Arama yapmadan önce Android telefon uygulamasında numarayı kontrol et.");EditText e=input("Telefon numarası");e.setInputType(android.text.InputType.TYPE_CLASS_PHONE);gap(12);button("Numarayı aç",()->launch(new Intent(Intent.ACTION_DIAL,Uri.fromParts("tel",e.getText().toString(),null))));button("Kişiler",()->launch(new Intent(Intent.ACTION_VIEW,ContactsContract.Contacts.CONTENT_URI)));}
+    @Override public boolean onKeyDown(int code,KeyEvent event){
+        if("calculator".equals(mode)&&result!=null){
+            char c=(char)event.getUnicodeChar();
+            if(c>='0'&&c<='9'||c=='.'||c=='+'||c=='='){key(String.valueOf(c));return true;}
+            if(c=='-'){key("−");return true;}if(c=='*'){key("×");return true;}if(c=='/'){key("÷");return true;}
+            if(code==KeyEvent.KEYCODE_ENTER||code==KeyEvent.KEYCODE_NUMPAD_ENTER){key("=");return true;}
+            if(code==KeyEvent.KEYCODE_DEL){key("⌫");return true;}
+            if(code==KeyEvent.KEYCODE_ESCAPE){key("AC");return true;}
+        }
+        return super.onKeyDown(code,event);
+    }
     @Override protected void onDestroy(){if(player!=null){player.release();player=null;}if(session!=null){session.setActive(false);session.release();}super.onDestroy();}
 }

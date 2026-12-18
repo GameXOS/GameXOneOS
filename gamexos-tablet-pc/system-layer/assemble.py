@@ -8,7 +8,8 @@ import tempfile
 import zipfile
 
 HERE = pathlib.Path(__file__).resolve().parent
-FILES = ("GameXOS-PC-Desktop.apk", "GameXOS-Device-Tools.apk", "GameXOS-PC-bootanimation.zip")
+FILES = ("GameXOS-PC-Desktop.apk", "GameXOS-Device-Tools.apk", "GameXOS-PC-bootanimation.zip") + tuple(
+    "GameXOS-"+name+"-0.3.apk" for name in ("Photos","Files","Music","Calculator","Notes","Clock","Downloads","Controls","Browser","Phone"))
 SOURCE = ("Android.bp", "product.mk", "bootanimation.mk", "README.md")
 
 def digest(data):

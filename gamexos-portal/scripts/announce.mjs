@@ -90,20 +90,21 @@ async function main() {
   const site = safeSiteUrl(process.env.GAME_XOS_SITE_URL);
   const data = await readJson('updates.json');
   const release = releaseFrom(data);
-  const tabletTag = 'gamexos-tablet-pc-preview-2';
+  const tabletTag = 'gamexos-tablet-pc-preview-3';
   const tabletUrl = 'https://github.com/' + REPOSITORY + '/releases/tag/' + tabletTag;
-  const requiredAssets = ['GameXOS-PC-Desktop.apk','GameXOS-Device-Tools.apk','GameXOS-PC-bootanimation.zip','GameXOS-PC-Android-Product-Layer.zip','SHA256SUMS.sha256'];
+  const requiredAssets = ["GameXOS-PC-Desktop.apk","GameXOS-Device-Tools.apk","GameXOS-PC-bootanimation.zip","GameXOS-PC-Android-Product-Layer.zip","GameXOS-PC-Companion-Apps.zip","GameXOS-PC-Original-System-Layer.img.gz","GameXOS-PC-System-Builder.zip","GameXOS-PC-System-Candidate-info.json","SHA256SUMS.sha256"];
   const tablet = data.releases?.find(r => r.tag === tabletTag && r.url === tabletUrl && r.prerelease === true && requiredAssets.every(name => r.assets?.some(a => a.name === name && a.url === 'https://github.com/' + REPOSITORY + '/releases/download/' + tabletTag + '/' + name && Number.isSafeInteger(a.size) && a.size > 0)));
   const verified = validateEvidence(await readJson('test-report.json'), dryRun);
   const commit = 'https://github.com/' + repository + '/commit/' + sha;
   const status = verified ? 'APK archive and published checksum verified.' :
     'Offline preview only; release verification not performed.';
   const message = tablet ? [
-    'GameXOS PC — Tablet Desktop Preview 2',
+    'GameXOS PC — Open Edition System Preview 3',
     '',
-    'The icon-oriented desktop, movable Notes/Display windows, installed Samsung Home handoff, Device Tools, Aurora Array and optional Android source-product layer are published. Not a complete OS image.',
+    'Actual offline LineageOS-based Android 17 system candidate verified. Original compact desktop, input detection, 10 distinctive companion apps, original ext4 additions, builder and candidate report published. The full base image is not redistributed or registered for tablet boot.',
     '16 exact OneOS Galaxy Tab candidates including A9 Wi-Fi and cellular; all remain experimental. Original ColorOS apps are preserved. Native DeX and physical boot/animation playback are not verified.',
     'Downloads and published checksums: ' + tabletUrl,
+    'Manager: ' + release.url,
     'Source: ' + commit,
   ].join('\n') : [
     'GameXOS Portal update',
