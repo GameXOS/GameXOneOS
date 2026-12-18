@@ -16,17 +16,73 @@
     "note": "Upstream guest-image listing is not proof of a successful boot on this exact device."
   },
   "android_inventory": {
+    "evidence_source": "OneOS Probe 0.5.62-probe findings bundle, generated 2026-12-18T21:40:15+03:00",
+    "evidence_status": "device-collected; read-only probe; not a OneOS guest boot test",
+    "android_release": "17",
+    "sdk": 37,
+    "one_ui": "9.0",
+    "build_id": "CP2A.260605.016",
+    "build_fingerprint": "samsung/gts9fepwifitur/gts9fepwifi:17/CP2A.260605.016/X610XXUGFZK4:user/release-keys",
+    "kernel_release": "5.15.197-android13-3-34492332",
+    "verified_boot": "green",
+    "bootloader_locked": true,
+    "root": "KernelSU ksud 3.4.2 (uapi 5)",
+    "cpu": {
+      "cores": 8,
+      "clusters": [
+        "4x Arm Cortex-A55 r2p0",
+        "4x Arm Cortex-A78 r1p1"
+      ],
+      "features": [
+        "aes",
+        "asimd",
+        "asimddp",
+        "asimdhp",
+        "asimdrdm",
+        "atomics",
+        "cpuid",
+        "crc32",
+        "dcpop",
+        "evtstrm",
+        "fp",
+        "fphp",
+        "lrcpc",
+        "pmull",
+        "sha1",
+        "sha2"
+      ],
+      "sve": false,
+      "sve2": false,
+      "sme": false,
+      "sme2": false,
+      "mops": false,
+      "bf16": false,
+      "i8mm": false
+    },
     "ram_bytes": null,
-    "storage_bytes": null,
-    "display": null,
-    "refresh_rates_hz": [],
-    "touch": null,
-    "pen": null,
+    "data_partition_total_bytes": 112698830848,
+    "data_partition_free_bytes": 40062197760,
+    "display": {
+      "width_px": 1600,
+      "height_px": 2560,
+      "diagonal_inches": 12.3444,
+      "supported_refresh_rates_hz": [
+        90,
+        60,
+        45,
+        30
+      ],
+      "active_refresh_rate_hz": 60,
+      "hdr_types": [
+        2,
+        3
+      ]
+    },
+    "touch": "Samsung sec_touchscreen (enabled)",
+    "pen": "sec-e-pen input device detected",
     "usb_ids": [],
-    "wifi": null,
-    "bluetooth": null,
-    "kernel_release": null,
-    "android_build": null
+    "wifi": "Samsung Wi-Fi HAL/service present; chipset not identified in this bundle",
+    "bluetooth": "Bluetooth HAL/service present; chipset not identified in this bundle"
   },
   "windows_arm64": {
     "status": "development-only",
@@ -42,6 +98,51 @@
     "audio_driver": "unverified",
     "power_thermal_drivers": "unverified",
     "physical_boot_test": "not-recorded",
-    "installation_enabled": false
+    "installation_enabled": false,
+    "drivers": {
+      "storage": "unverified",
+      "usb": "unverified",
+      "type_c": "unverified",
+      "gpu": "unverified",
+      "display": "unverified",
+      "touch": "unverified",
+      "pen": "unverified",
+      "wifi": "unverified",
+      "bluetooth": "unverified",
+      "audio": "unverified",
+      "camera": "unverified",
+      "battery": "unverified",
+      "power": "unverified",
+      "thermal": "unverified",
+      "buttons": "unverified",
+      "sensors": "unverified",
+      "sleep": "unverified",
+      "wake": "unverified"
+    },
+    "evidence_note": "Android/OneOS Probe data is not evidence of UEFI firmware or Windows ARM64 driver availability."
+  },
+  "oneos_probe": {
+    "app_version": "0.5.62-probe",
+    "verdict": "WARN",
+    "probe_completed": true,
+    "checks": {
+      "ran": 29,
+      "ok": 26,
+      "not_present": 3
+    },
+    "warnings": [
+      "SM-X610 model has no OneOS session report yet",
+      "First-run warning for Exynos s5e8835 / erd8835"
+    ],
+    "positive_checks": [
+      "Android SDK 37 image package requirements detected",
+      "KernelSU root access granted",
+      "38.9 GB free space; approximately 24.2 GB required",
+      "installd interface: 85 methods; required methods present",
+      "generic SELinux app types present"
+    ],
+    "stage_directory_present": true,
+    "session_boot_test": "not-performed",
+    "note": "Probe inventory only. This does not establish that a guest image boots or that Windows ARM64 can boot."
   }
 }
