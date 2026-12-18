@@ -27,7 +27,11 @@ s=s[:start]+'''        // GameXOS only. A missing profile remains unsupported; n
         val color = selection.next
         val entries = listOf(
             CatalogEntry(if (selection.classicUiOnly) "GameXOS · Classic UI (ColorOS base)" else "GameXOS · Classic", lineage, R.drawable.os_lineage, available.any { it.id == lineage.id }),
-            CatalogEntry("GameXOS · Next", color, R.drawable.gamexos_next_art, available.any { it.id == color.id })
+            CatalogEntry("GameXOS · Next", color, R.drawable.gamexos_next_art, available.any { it.id == color.id }),
+            CatalogEntry("GameXOS · Pure", selection.pure, R.drawable.gamexos_pure_art, available.any { it.id == selection.pure.id }),
+            CatalogEntry("GameXOS · Ultra", selection.ultra, R.drawable.gamexos_ultra_art, available.any { it.id == selection.ultra.id }),
+            CatalogEntry("GameXOS · Vision", selection.vision, R.drawable.gamexos_vision_art, available.any { it.id == selection.vision.id }),
+            CatalogEntry("GameXOS · Future", selection.future, R.drawable.gamexos_future_art, available.any { it.id == selection.future.id })
         )
 
 '''+s[end:]
@@ -84,6 +88,33 @@ for radius,start,end,color in [(112,238,380,"#8CB7FF"),(93,112,258,"#B7A0FF"),(7
     draw.arc((cx-radius,cy-radius,cx+radius,cy+radius),start,end,fill=color,width=14)
 draw.line((cx+14,cy,cx+77,cy),fill="#65E5EF",width=14)
 im.save(res/"gamexos_next_art.png")
+# Unique, original graphic for every new card; no OEM marks.
+for name,base,light,accent,shape in [
+    ("pure",(8,32,39),(25,112,96),"#9CF8D4","diamond"),
+    ("ultra",(34,15,15),(133,47,22),"#FFC384","bolt"),
+    ("vision",(20,21,30),(73,65,95),"#F4EBFF","orbit"),
+    ("future",(12,18,52),(50,69,156),"#99CFFF","star"),
+]:
+    im=Image.new("RGB",(w,h))
+    px=im.load()
+    for y in range(h):
+        for x in range(w):
+            f=math.exp(-(((x-270)/310)**2+((y-410)/380)**2))
+            px[x,y]=tuple(int(base[i]+(light[i]-base[i])*f) for i in range(3))
+    d=ImageDraw.Draw(im)
+    cx,cy=270,410
+    if shape=="diamond":
+        d.line([(cx,cy-118),(cx+118,cy),(cx,cy+118),(cx-118,cy),(cx,cy-118)],fill=accent,width=13)
+        d.ellipse((cx-38,cy-38,cx+38,cy+38),outline=accent,width=10)
+    elif shape=="bolt":
+        d.polygon([(cx+30,cy-140),(cx-90,cy+22),(cx-12,cy+22),(cx-30,cy+140),(cx+90,cy-22),(cx+12,cy-22)],fill=accent)
+    elif shape=="orbit":
+        d.ellipse((cx-114,cy-114,cx+114,cy+114),outline=accent,width=12)
+        d.ellipse((cx-38,cy-38,cx+38,cy+38),fill=accent)
+        d.ellipse((cx+78,cy-83,cx+106,cy-55),fill=accent)
+    else:
+        d.polygon([(cx,cy-142),(cx+28,cy-28),(cx+142,cy),(cx+28,cy+28),(cx,cy+142),(cx-28,cy+28),(cx-142,cy),(cx-28,cy-28)],fill=accent)
+    im.save(res/("gamexos_"+name+"_art.png"))
 p=ui/"OsArtworkView.kt"
 s=p.read_text()
 s=once(s,"    private var artwork = 0",'''    private var cardMotion: android.graphics.drawable.AnimatedImageDrawable? = null
@@ -137,5 +168,5 @@ s=once(s,"    fun bindArtwork(resource: Int) {\n        if (artwork == resource)
 s=once(s,"        if (artwork == 0) return","        if (isGameXOSCard || artwork == 0) return")
 p.write_text(s)
 g=root/"app-android/app/build.gradle.kts"
-g.write_text(once(g.read_text(),'versionName = "0.5.76-gamexos-experimental3"','versionName = "0.5.76-gamexos-dual-preview3"'))
-print("Classic animation retained; Next has distinct artwork; both titles visible.")
+g.write_text(once(g.read_text(),'versionName = "0.5.76-gamexos-experimental3"','versionName = "0.5.76-gamexos-multi-preview4"'))
+print("Six named cards and five distinct static artworks; Classic animation retained.")

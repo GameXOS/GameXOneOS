@@ -3,3 +3,6 @@ GameXOS Classic uses the verified System 4 LineageOS image. GameXOS Next uses th
 
 ## Galaxy Tab A9 Wi-Fi (SM-X110)
 Next selects the upstream Pad 4 image (oxygenos17-opd2514 / oxygen17pad). Exact device identity gta9wifi / MT8781V/NA. Classic UI Edition selects the existing ColorOS 17 phone image (coloros17-findx9u-in-1105 / x9u-in-1105-a16) with the existing GameXOS UI payload. It is explicitly labeled ColorOS base and is not a true LineageOS port. The actual LineageOS image remains unsupported on this tablet; no device gates, package guards, or image checks are changed.
+
+## Collection Preview 4
+Pure: PixelOS 17 (pixelos17-onyx). Ultra: OxygenOS 16 (oxygenos16-cph2745). Vision: Nothing OS 5 (Asteroids or Metroid according to profile). Future: Android 18 preview (Pixel 18 or GSI according to profile). All six cards retain upstream compatibility checks. Existing GameXOS UI apps are optional staged apps, not full rewritten system images. All combinations are experimental. No separate gesture APK or permission changes. SM-X110 release profile tests use Profiles.RELEASE because upstream test defaults omit the A16 opt-in choices.

@@ -62,6 +62,9 @@ jobs:
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose out/GameXOS-Manager-Dual-Preview.apk
           unzip -Z1 out/GameXOS-Manager-Dual-Preview.apk | grep -E 'res/.*gamexos_card_motion.*webp'
           unzip -Z1 out/GameXOS-Manager-Dual-Preview.apk | grep -E 'res/.*gamexos_next_art.*png'
+          for art in pure ultra vision future; do
+            unzip -Z1 out/GameXOS-Manager-Dual-Preview.apk | grep -E "res/.*gamexos_${art}_art.*png"
+          done
           (cd out && sha256sum GameXOS-Manager-Dual-Preview.apk > SHA256SUMS.sha256)
       - uses: actions/upload-artifact@v4
         with:
@@ -95,9 +98,9 @@ jobs:
           set -euo pipefail
           (cd dist && sha256sum -c SHA256SUMS.sha256)
           unzip -tq dist/GameXOS-Manager-Dual-Preview.apk
-          tag=gamexos-dual-preview-3
+          tag=gamexos-multi-preview-4
           if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "GameXOS Classic & Next — Dual Preview 3" --prerelease --latest=false --notes "SM-X110 Classic UI uses the existing upstream ColorOS phone guest and Next uses Pad 4. This is not a LineageOS port. Stock package sets and image checks remain unchanged. No gesture APK. Experimental; physical device tests pending. Debug APK signatures may differ." dist/GameXOS-Manager-Dual-Preview.apk dist/SHA256SUMS.sha256
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "GameXOS Collection — Preview 4" --prerelease --latest=false --notes "Six cards: Classic, Next, Pure (PixelOS), Ultra (OxygenOS 16), Vision (Nothing OS 5), Future (Android 18 preview). Stock guest images and supported profiles retained; GameXOS UI apps staged where selected. SM-X110 Classic UI is ColorOS based, not LineageOS. No gesture APK. Experimental; physical device tests pending. Debug APK signatures may differ." dist/GameXOS-Manager-Dual-Preview.apk dist/SHA256SUMS.sha256
           fi
           mkdir -p verified
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern GameXOS-Manager-Dual-Preview.apk --dir verified
@@ -109,8 +112,8 @@ jobs:
           python3 - <<'PY'
           import json,os,urllib.request
           base="https://github.com/GameXOS/OneiOS/releases"
-          tag="gamexos-dual-preview-3"
-          data={"chat_id":"@gamexoschat","text":"GameXOS Classic & Next — Dual Preview 3!\n\nGalaxy Tab A9 Wi-Fi now has a Classic UI option based on the existing ColorOS 17 phone port. Next uses the Pad 4 port. This is a UI compatibility preview, not a LineageOS port. Existing Classic LineageOS support is unchanged on supported phones.\n\nVerified public APK download. Experimental preview; physical-device testing is pending.","link_preview_options":{"is_disabled":True},"reply_markup":{"inline_keyboard":[[{"text":"Download APK","url":base+"/download/"+tag+"/GameXOS-Manager-Dual-Preview.apk"}],[{"text":"Release and checksums","url":base+"/tag/"+tag}]]}}
+          tag="gamexos-multi-preview-4"
+          data={"chat_id":"@gamexoschat","text":"GameXOS Collection — Preview 4!\n\nSix system cards: Classic, Next, Pure (PixelOS), Ultra (OxygenOS), Vision (Nothing OS), Future (Android 18 preview). Each has distinct artwork and uses existing compatible guest profiles. Unsupported choices stay unavailable. Tab A9 Wi-Fi Classic UI is ColorOS based, not LineageOS.\n\nVerified public APK download. Experimental preview; physical-device testing is pending.","link_preview_options":{"is_disabled":True},"reply_markup":{"inline_keyboard":[[{"text":"Download APK","url":base+"/download/"+tag+"/GameXOS-Manager-Dual-Preview.apk"}],[{"text":"Release and checksums","url":base+"/tag/"+tag}]]}}
           try:
               req=urllib.request.Request("https://api.telegram.org/bot"+os.environ["TELEGRAM_BOT_TOKEN"]+"/sendMessage",data=json.dumps(data).encode(),headers={"Content-Type":"application/json"})
               with urllib.request.urlopen(req,timeout=25) as r: result=json.load(r)
