@@ -1,0 +1,41 @@
+name: OneOS PC ARM64 lab progress notice
+on:
+  push:
+    branches: [port/gamexos-dual-preview]
+    paths: ['.github/workflows/pc-arm64-lab-50387614348-notice.yml']
+permissions: {}
+jobs:
+  notice:
+    if: github.event.before == '4bafaa6e3eb792ec4c611db0eb6c8daecceea60e' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Post one QEMU development update to the project group
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          token = os.environ['BOT_TOKEN']
+          if not token:
+              raise SystemExit('Missing bot credential')
+          message = """🛠 OneOS PC · Galaxy Tab S9 FE+ Wi-Fi (SM-X610)
+
+          Our ARM64 UEFI menu booted in QEMU, opened Recovery and returned to the menu. We verified six ACPI tables from the virtual machine and detected its test disk and partition separately.
+
+          On the SM-X610 side, we matched the Android hardware report to the storage, touchscreen, S Pen and power button controllers.
+
+          Windows 11 ARM64 + OneOS dual boot has not been verified on the tablet. Installation remains disabled. The QEMU image is for virtual testing only. Do not flash it to your tablet."""
+          payload = {'chat_id':'@gamexoschat','text':message,'disable_notification':False,
+                     'reply_markup':{'inline_keyboard':[[{'text':'View the ARM64 test run','url':'https://github.com/GameXOS/GameXOneOS/actions/runs/50387614348'}]]}}
+          try:
+              req = urllib.request.Request('https://api.telegram.org/bot'+token+'/sendMessage',
+                  data=json.dumps(payload).encode(),headers={'Content-Type':'application/json'})
+              with urllib.request.urlopen(req, timeout=25) as res:
+                  data = json.load(res)
+              if not data.get('ok') or data['result']['chat']['username'].lower() != 'gamexoschat':
+                  raise ValueError()
+              print('Confirmed message ID:', int(data['result']['message_id']))
+          except Exception as exc:
+              raise SystemExit('Delivery unconfirmed: '+type(exc).__name__) from None
+          PY
