@@ -1,0 +1,26 @@
+name: GameXIOS teaser announcement
+on:
+  push:
+    branches: [port/gamexos-dual-preview]
+    paths: ['.github/workflows/gamexios-teaser.yml']
+permissions:
+  contents: read
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+    steps:
+      - name: Send approved teaser
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          data={"chat_id":"@gamexoschat","text":"GameXIOS coming soon....."}
+          try:
+              req=urllib.request.Request("https://api.telegram.org/bot"+os.environ["TELEGRAM_BOT_TOKEN"]+"/sendMessage",data=json.dumps(data).encode(),headers={"Content-Type":"application/json"})
+              with urllib.request.urlopen(req,timeout=25) as r: result=json.load(r)
+              if not result.get("ok"):raise RuntimeError()
+          except Exception as e:raise SystemExit("Telegram failed: "+type(e).__name__) from None
+          print("Teaser delivered. Message ID:",result["result"]["message_id"])
+          PY
