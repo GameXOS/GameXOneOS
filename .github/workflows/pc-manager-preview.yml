@@ -1,0 +1,44 @@
+name: Verified OneOS PC Manager development download
+on:
+  push:
+    branches: [port/gamexos-dual-preview]
+    paths: ['.github/workflows/pc-manager-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    if: github.ref == 'refs/heads/port/gamexos-dual-preview'
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Check provenance and verify the unmodified Android build
+        run: |
+          set -euo pipefail
+          source=33b94bc6cb39c201337cfa6ae28c11c905eb87ea
+          tag=oneos-pc-manager-dev-228
+          apk=OneOS-PC-Manager-Development.apk
+          gh api "repos/$GH_REPO/actions/runs/50341348847" | jq -e --arg source "$source" '.conclusion=="success" and .head_sha==$source'
+          gh api "repos/$GH_REPO/actions/artifacts/17247477158/zip" > build.zip
+          echo '28673dd521529603581caa521db7dd5004fd13e55ef2047ed2886c99d1f067b0  build.zip' | sha256sum -c -
+          unzip -q build.zip "$apk" SHA256SUMS.sha256
+          echo "1e95c19173575b09476ff7c54ffb1c721ec30dd29190b4ea64078dea7258772b  $apk" | sha256sum -c -
+          sha256sum -c SHA256SUMS.sha256
+          unzip -tq "$apk"
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*'|sort -V|tail -1)
+          "$tools/apksigner" verify --verbose "$apk"
+          "$tools/aapt" dump badging "$apk" > manifest
+          grep "^package: .*versionCode='228'" manifest
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --target "$source" --prerelease --latest=false --title 'OneOS PC Manager · Android development build 228' --notes 'Android Manager with the original guest compatibility gates and a read-only Windows ARM64 hardware card. Windows installation, native dual boot and OS switching to Windows are unavailable. Android guests require compatible rooted devices. Physical tablet boot unverified. The APK is debug signed, and its signing key may differ from earlier builds. No Windows media included.' "$apk" SHA256SUMS.sha256
+          fi
+          for name in "$apk" SHA256SUMS.sha256; do
+            curl --proto '=https' --proto-redir '=https' --retry 4 --retry-all-errors -fsSL "https://github.com/$GH_REPO/releases/download/$tag/$name" -o "public-$name"
+            cmp "$name" "public-$name"
+          done
