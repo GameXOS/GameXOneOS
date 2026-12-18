@@ -44,3 +44,7 @@ backup.py FOLDER PROFILE_ID MANIFEST_SHA256 checks an existing offline backup, n
 ## Promotion criteria
 
 Obtain device-specific evidence for firmware, ACPI, storage and input, signed ARM64 drivers and license provenance. Test rollback on isolated hardware before any installation path is considered. Record cold boot, both OS transitions, shutdown, sleep, charging, all radios, USB/dock, external display, audio, storage, updates and recovery separately per board. None have been performed. Do not transfer Android test results between variants or to Windows.
+
+### QEMU diagnostic disk
+
+The lab workflow builds a GPT disk containing a 64 MiB FAT32 EFI System Partition, re-extracts the compressed disk and boots that exact file with a temporary QEMU snapshot. Install gdisk, mtools and dosfstools alongside the QEMU dependencies. OneOS-PC-QEMU-Lab.img.gz is exclusively a virtual diagnostic disk. It contains no Windows, Android, Samsung firmware or installation payload. Never flash this disk. A successful lab build cannot trigger a public release announcement.
