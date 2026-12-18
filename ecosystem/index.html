@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GameXOS Hub</title><style>body{font:16px system-ui;background:#10131c;color:#eef2ff;max-width:1000px;margin:40px auto;padding:20px}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}section{background:#202637;border:1px solid #39435c;border-radius:20px;padding:20px}a{color:#a9caff}button,input{font:inherit;margin:5px;padding:8px}small{color:#b5c2db}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><h1>GameXOS Hub</h1><main>
+<section><h2>Device Lab</h2><p>Galaxy A37 5G: user-verified boot success. Automated hardware test pending.</p><input id="log" type="file" accept=".txt,.log"><pre id="report"></pre></section>
+<section><h2>GameX Store</h2><p>Official release catalog</p><div id="store">Loading…</div></section>
+<section><h2>GameX Cloud</h2><p>Local preferences backup; no remote sync configured.</p><label>Theme <select id="theme"><option>Dark</option><option>Light</option></select></label><button id="save">Export backup</button><input id="restore" type="file" accept=".json"></section>
+<section><h2>GameX Engine</h2><p>Browser frame rate: <span id="fps">—</span></p><p>Logical CPUs: <span id="cpu">—</span></p><small>Device RAM and thermal data require native diagnostics.</small></section>
+<section><h2>GameXOS PC</h2><p>Independent PC OS project.</p><a href="https://github.com/GameXOS/Gamexosssss/releases">PC releases</a></section>
+<section><h2>GameXOS Status</h2><div id="status">Loading…</div><a href="https://github.com/GameXOS/OneiOS/actions">Build logs</a><p><small>Server health not configured.</small></p></section></main>
+<script>
+const $=id=>document.getElementById(id);
+$('log').onchange=async()=>{const f=$('log').files[0];if(!f)return;const t=await f.slice(0,2000000).text();$('report').textContent=['panic','fatal','fallback','kernel.kc','runtime missing'].map(k=>k+': '+(t.toLowerCase().split(k).length-1)).join('\n')};
+function theme(){document.body.style.background=$('theme').value==='Light'?'#dce4f2':'#10131c';}
+$('theme').onchange=theme;
+$('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({theme:$('theme').value})],{type:'application/json'}));a.download='gamex-settings.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('restore').onchange=async()=>{try{const v=JSON.parse(await $('restore').files[0].text());if(!['Dark','Light'].includes(v.theme))throw Error();$('theme').value=v.theme;theme()}catch{alert('Invalid backup')}};
+$('cpu').textContent=navigator.hardwareConcurrency||'Unavailable';let n=0,start=performance.now();function frame(t){n++;if(t-start>=1000){$('fps').textContent=Math.round(n*1000/(t-start));n=0;start=t}requestAnimationFrame(frame)}requestAnimationFrame(frame);
+async function load(path){const r=await fetch('https://api.github.com/repos/GameXOS/OneiOS/'+path);if(!r.ok)throw Error(r.status);return r.json()}
+load('releases?per_page=10').then(rs=>{$('store').replaceChildren();for(const r of rs){const a=document.createElement('a');a.href=r.html_url;a.textContent=r.name||r.tag_name;$('store').append(a,document.createElement('br'))}if(!rs.length)$('store').textContent='No releases'}).catch(()=>$('store').textContent='Catalog unavailable');
+load('actions/runs?per_page=5').then(r=>{$('status').textContent=r.workflow_runs.map(x=>x.name+': '+(x.conclusion||x.status)).join(' | ')||'No runs'}).catch(()=>$('status').textContent='Build status unavailable');
+</script></html>
