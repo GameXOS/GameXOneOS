@@ -6,8 +6,10 @@ python3 test_resources.py
 python3 test_qemu_acpi.py
 cc -std=c11 -Wall -Wextra -Werror acpi_test.c -o /tmp/oneos-acpi-test
 /tmp/oneos-acpi-test
+cc -std=c11 -Wall -Wextra -Werror media_test.c -o /tmp/oneos-media-test
+/tmp/oneos-media-test
 mkdir -p out
-clang --target=aarch64-windows-msvc -ffreestanding -fshort-wchar -fno-stack-protector -Wall -Werror -DQEMU_LAB -c recovery.c -o recovery.obj
+clang --target=aarch64-windows-msvc -ffreestanding -fshort-wchar -fno-stack-protector -Wall -Werror -O2 -DQEMU_LAB -c recovery.c -o recovery.obj
 lld-link /machine:arm64 /subsystem:efi_application /entry:efi_main /nodefaultlib /out:out/Recovery.efi recovery.obj
 python3 check.py --efi out/Recovery.efi
 python3 - <<'PYGEN'
@@ -29,6 +31,7 @@ for i in {1..90}; do
     grep -Fq 'ACPI 2.0 RSDP checksum valid' out/serial.log
     grep -Fq 'XSDT FADT DSDT MADT GTDT checks passed' out/serial.log || { cat out/serial.log; exit 1; }
     grep -Fq 'SM-X610 / gts9fepwifi / s5e8835' out/serial.log
+    grep -Eq "UEFI whole media=[1-9][0-9]* partitions=[1-9][0-9]* largest MiB=70" out/serial.log || { cat out/serial.log; exit 1; }
     python3 qemu_acpi.py
     kill "$pid"
     wait "$pid"

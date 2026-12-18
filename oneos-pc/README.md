@@ -67,3 +67,8 @@ After EFI returns, the host pauses its disposable guest via a local QMP socket
 and copies RSDP, XSDT, FACP, DSDT, APIC and GTDT to QEMU-only-ACPI/.
 All six dumps must pass independent checksum verification. They describe the
 virtual machine and must never be used as Samsung firmware or injected on a tablet.
+
+Recovery also queries EFI Block I/O handle metadata. It separates partition
+handles from whole media and reports the largest capacity in MiB. A whole
+medium can be virtual. A removable flag does not identify USB, and a fixed
+disk does not prove UFS. No media is selected and no block requests are issued.

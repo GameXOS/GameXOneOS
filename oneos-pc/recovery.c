@@ -1,5 +1,28 @@
 // Standalone EFI recovery inspector. No variables, disks or ACPI tables are changed.
 #include "efi.h"
+#include "media.h"
+static void decimal(System *t,uint64_t value){
+    uint16_t buf[21];
+    unsigned i=20;
+    buf[i]=0;
+    do { buf[--i]='0'+value%10; value/=10; } while(value);
+    t->out->write(t->out,buf+i);
+}
+static void storage(System *t){
+    Inventory inv={0};
+    if(!inventory(t->boot,&inv)){
+        say("UEFI Block IO unavailable or limit exceeded\r\n");
+        return;
+    }
+    say("UEFI whole media="); decimal(t,inv.disks);
+    say(" partitions="); decimal(t,inv.partitions);
+    say(" largest MiB="); decimal(t,inv.largest_mib);
+    say("\r\nRemovable="); decimal(t,inv.removable);
+    say(" read-only="); decimal(t,inv.readonly);
+    say(" absent="); decimal(t,inv.absent);
+    say(" unknown="); decimal(t,inv.unreadable);
+    say("\r\n");
+}
 static int equal(const Guid *x,const Guid *y){
     const uint8_t *a=(const uint8_t*)x,*b=(const uint8_t*)y;
     for(int i=0;i<16;i++)if(a[i]!=b[i])return 0;
@@ -40,6 +63,7 @@ Status efi_main(void *image,System *t){
         else say("ACPI tree incomplete or invalid\r\n");
     }else say("ACPI root unavailable, unsafe or ambiguous\r\n");
     if(fdt==1)say("FDT pointer advertised, unverified\r\n");
+    storage(t);
     say("SM-X610 / gts9fepwifi / s5e8835: no approved Windows platform\r\n");
     say("No storage changes. Returning to the parent menu.\r\n");
     return 0;
