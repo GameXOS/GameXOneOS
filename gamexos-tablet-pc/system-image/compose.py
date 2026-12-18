@@ -109,7 +109,10 @@ def build(base,payload,out):
             print("Verified preinstalled original package",module,flush=True)
         # Replace artwork in the COPY only, preserving base media directory and system_file label.
         media=root+"/media"
-        if not exists(image,media):raise ValueError("no system media directory")
+        if not exists(image,media):
+            debug(image,"mkdir "+media,True)
+            mark(image,media,"040755",ctx,tmp)
+            if not exists(image,media):raise ValueError("unable to create system media directory")
         bootctx=tmp/"boot.ctx";label(image,media,bootctx)
         target=media+"/bootanimation.zip"; before_boot=None
         if exists(image,target):
