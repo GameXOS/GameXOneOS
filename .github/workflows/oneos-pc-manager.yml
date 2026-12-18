@@ -1,0 +1,80 @@
+name: OneOS PC - Android inventory build
+on:
+  push:
+    branches: [port/gamexos-dual-preview]
+    paths: ['oneos-pc/manager.py','oneos-pc/profiles/**','.github/workflows/oneos-pc-manager.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: fahadalijaved/OneOS
+          ref: 02627f8e9f9349a10803b4ac0a454b841071aec4
+          path: upstream-oneos
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-37.0 build-tools;37.0.0'
+          log-accepted-android-sdk-licenses: false
+      - name: Reuse verified System 4 and stock phone/tablet ColorOS profiles
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg e2fsprogs
+          python3 -m pip install Pillow
+          bash gamexos-dual/prepare.sh
+          python3 oneos-pc/manager.py upstream-oneos
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Resolve upstream public Maven packages
+        env:
+          RUN_TOKEN: ${{ github.token }}
+          SECRET_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
+          SECRET_USER: ${{ secrets.GH_PACKAGES_USER }}
+        run: bash .github/scripts/packages-token.sh
+      - name: Build guest manager
+        working-directory: upstream-oneos
+        run: bash scripts/build-guest-manager.sh --debug
+      - name: Regenerate model snapshots
+        working-directory: upstream-oneos/app-android
+        run: bash gradlew --no-daemon --console=plain :core:model:test --tests '*GameXOSGenerateSnapshotsTest'
+      - name: Run model tests and assemble APK
+        working-directory: upstream-oneos/app-android
+        run: bash gradlew --no-daemon --console=plain :core:model:test :app:assembleFullDebug
+      - name: Verify card APK and signature
+        run: |
+          set -euo pipefail
+          cp upstream-oneos/app-android/app/build/outputs/apk/full/debug/app-full-debug.apk out/OneOS-PC-Manager-Development.apk
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose out/OneOS-PC-Manager-Development.apk
+          unzip -Z1 out/OneOS-PC-Manager-Development.apk | grep -E 'res/.*gamexos_card_motion.*webp'
+          unzip -Z1 out/OneOS-PC-Manager-Development.apk | grep -E 'res/.*gamexos_next_art.*png'
+          for art in pure ultra vision future galaxy pc winarm; do
+            unzip -Z1 out/OneOS-PC-Manager-Development.apk | grep -E "res/.*gamexos_${art}_art.*png"
+          done
+          (cd out && sha256sum OneOS-PC-Manager-Development.apk > SHA256SUMS.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OneOS-PC-Manager-Development
+          path: |
+            out/*.apk
+            out/*.sha256
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: GameXOS-Card-test-logs
+          path: upstream-oneos/app-android/core/model/build/test-results/
+          if-no-files-found: warn
+

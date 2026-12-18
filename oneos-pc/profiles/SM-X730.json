@@ -1,0 +1,74 @@
+{
+  "source": {
+    "repository": "fahadalijaved/OneOS",
+    "commit": "02627f8e9f9349a10803b4ac0a454b841071aec4",
+    "source": "docs/devices.json"
+  },
+  "android": {
+    "id": "tab-s11",
+    "label": "Galaxy Tab S11",
+    "model": "SM-X730",
+    "codename": "gts11wifi",
+    "chip": "MT6991",
+    "choices": [
+      {
+        "image": "oxygenos17-opd2514",
+        "set": "oxygen17pad",
+        "tested": false
+      }
+    ]
+  },
+  "upstream_systems": [
+    {
+      "image": "oxygenos17-opd2514",
+      "label": "ColorOS 17, OnePlus Pad 4 build",
+      "set": "oxygen17pad",
+      "tested": false
+    },
+    {
+      "image": "oneui95-s948b",
+      "label": "One UI 9.5, Galaxy S26 Ultra build",
+      "set": "oneui95-a16",
+      "tested": false
+    }
+  ],
+  "kernel": {
+    "android_release": null,
+    "boot_sha256": null,
+    "vbmeta_sha256": null,
+    "slot_scheme": null
+  },
+  "windows": {
+    "model": "SM-X730",
+    "arch": "ARM64",
+    "media": [
+      "Windows 11",
+      "Tiny11"
+    ],
+    "status": "Unsupported",
+    "installation": false,
+    "uefi": null,
+    "acpi": null,
+    "drivers": {
+      "storage": null,
+      "usb": null,
+      "type_c": null,
+      "gpu": null,
+      "display": null,
+      "touch": null,
+      "pen": null,
+      "wifi": null,
+      "bluetooth": null,
+      "audio": null,
+      "camera": null,
+      "battery": null,
+      "power": null,
+      "thermal": null,
+      "buttons": null,
+      "sensors": null,
+      "sleep": null,
+      "wake": null
+    },
+    "physical_tests": []
+  }
+}
