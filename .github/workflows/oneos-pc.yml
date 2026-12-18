@@ -21,3 +21,16 @@ jobs:
           name: OneOS-PC-ARM64-QEMU-only
           path: oneos-pc/out/
           if-no-files-found: error
+  control:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Exercise real inventory and check install refusal on x64
+        shell: powershell
+        run: |
+          $report = .\oneos-pc\OneOS-Control.ps1 -Json | ConvertFrom-Json
+          if ($report.InstallationAllowed -ne $false -or $report.NativeArm64 -ne $false -or !$report.Build) {throw 'Unexpected device state'}
+          Write-Output "Inventory OK on x64 host, Windows ARM64 installation unavailable"
