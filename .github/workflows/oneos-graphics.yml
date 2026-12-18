@@ -1,0 +1,45 @@
+name: OneOS PC - Direct3D graphics lab
+on:
+  workflow_dispatch:
+  push:
+    branches: [port/gamexos-dual-preview]
+    paths: ['oneos-graphics/**', '.github/workflows/oneos-graphics.yml']
+permissions:
+  contents: read
+jobs:
+  graphics:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build x64 and run WARP pixel readback and frame budget tests
+        working-directory: oneos-graphics
+        shell: cmd
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" x64 || exit /b 1
+          cl /nologo /EHsc /std:c++17 /O2 /MT test.cpp || exit /b 1
+          test.exe || exit /b 1
+          cl /nologo /EHsc /std:c++17 /O2 /MT engine.cpp user32.lib d3d11.lib dxgi.lib d3dcompiler.lib || exit /b 1
+          engine.exe --warp-test || exit /b 1
+      - name: Cross-compile native ARM64 binary
+        working-directory: oneos-graphics
+        shell: cmd
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" x64_arm64 || exit /b 1
+          mkdir dist
+          cl /nologo /EHsc /std:c++17 /O2 /MT /Fe:dist\OneOS-Graphics-ARM64.exe engine.cpp user32.lib d3d11.lib dxgi.lib d3dcompiler.lib || exit /b 1
+          dumpbin /headers dist\OneOS-Graphics-ARM64.exe | findstr /i "AA64" || exit /b 1
+      - shell: pwsh
+        working-directory: oneos-graphics/dist
+        run: |
+          $file = "OneOS-Graphics-ARM64.exe"
+          $bytes = [IO.File]::ReadAllBytes((Resolve-Path $file).Path)
+          if ([BitConverter]::ToUInt16($bytes, [BitConverter]::ToInt32($bytes,60)+4) -ne 0xaa64) { throw 'Expected ARM64' }
+          ((Get-FileHash $file).Hash.ToLower() + "  " + $file) | Set-Content SHA256SUMS -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OneOS-Graphics-ARM64-Lab
+          path: oneos-graphics/dist/
+          if-no-files-found: error
