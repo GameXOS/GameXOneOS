@@ -2,6 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 python3 test.py
+cc -std=c11 -Wall -Wextra -Werror acpi_test.c -o /tmp/oneos-acpi-test
+/tmp/oneos-acpi-test
 mkdir -p out
 clang --target=aarch64-windows-msvc -ffreestanding -fshort-wchar -fno-stack-protector -Wall -Werror -c recovery.c -o recovery.obj
 lld-link /machine:arm64 /subsystem:efi_application /entry:efi_main /nodefaultlib /out:out/Recovery.efi recovery.obj
@@ -23,6 +25,7 @@ for i in {1..90}; do
     grep -Fq 'OneOS PC ARM64' out/serial.log
     grep -Fq 'Recovery EFI started' out/serial.log
     grep -Fq 'ACPI 2.0 RSDP checksum valid' out/serial.log
+    grep -Fq 'XSDT FADT DSDT MADT GTDT checks passed' out/serial.log || { cat out/serial.log; exit 1; }
     grep -Fq 'SM-X610 / gts9fepwifi / s5e8835' out/serial.log
     kill "$pid"
     wait "$pid"

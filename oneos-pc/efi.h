@@ -11,7 +11,9 @@ typedef struct {
     void *inHandle; Input *in; void *outHandle; Output *out;
     void *errHandle,*err,*runtime;
     struct Services {
-        uint8_t header[24]; void *beforeLoad[22];
+        uint8_t header[24]; void *beforeMap[4];
+        Status (*getMap)(uint64_t*,void*,uint64_t*,uint64_t*,uint32_t*);
+        void *beforeLoad[17];
         Status (*load)(uint8_t,void*,void*,void*,uint64_t,void**);
         Status (*start)(void*,uint64_t*,uint16_t**);
         void *exit,*unload,*exitbs,*mono;
@@ -25,3 +27,4 @@ _Static_assert(offsetof(System,entries)==112,"EFI ConfigurationTable");
 _Static_assert(offsetof(struct Services,load)==200,"EFI LoadImage");
 _Static_assert(offsetof(struct Services,stall)==248,"UEFI Stall");
 #define say(str) t->out->write(t->out,(const uint16_t*)L##str)
+_Static_assert(offsetof(struct Services,getMap)==56,"EFI GetMemoryMap");
