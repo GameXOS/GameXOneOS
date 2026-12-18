@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFile, readdir, lstat } from 'node:fs/promises';
 import { dirname, extname, join, relative, resolve } from 'node:path';
+import { validateStatus, emptyStatus, normalizeRuns, WORKFLOWS, BRANCH } from '../site/ecosystem/status-model.mjs';
+import { releaseAsset } from '../site/ecosystem/suite.mjs';
 import { assetUrl, parseChecksum, PORTAL, REPO, selectLatest, validateReport, validateUpdates } from './build.mjs';
 
 const dist = join(PORTAL,'dist');
@@ -79,6 +81,23 @@ async function testData() {
     assert(nonempty(device.name) && nonempty(device.model) && nonempty(device.notes));
     assert.equal(device.status,'Experimental','No device may be marked verified by the portal');
   }
+  const models=['SM-X110','SM-X115','SM-X710','SM-X526','SM-X520','SM-X620','SM-X940','SM-X610','SM-X510','SM-X516','SM-X910','SM-X730','SM-X930','SM-X936','SM-X400','SM-X406'];
+  assert.deepEqual(catalog.desktopProfiles.map(x=>x.model),models);
+  assert(catalog.desktopProfiles.every(d=>d.status==='Experimental candidate'&&d.tested===false&&nonempty(d.notes)));
+  const status=validateStatus(await readJson('status.json'));
+  assert(status.services.some(s=>s.key==='pc'));
+  assert.deepEqual(validateStatus(emptyStatus()).services.map(s=>s.state),WORKFLOWS.map(()=> 'unknown'));
+  const observed='2026-12-18T00:00:00Z';
+  const run={path:'.github/workflows/gamexos-tablet-pc.yml',head_branch:BRANCH,id:1234,status:'completed',conclusion:'failure',created_at:observed,updated_at:observed};
+  const checked=normalizeRuns({workflow_runs:[run,{...run,id:1235,head_branch:'main',conclusion:'success'}]},observed);
+  assert.equal(checked.services.find(s=>s.key==='pc').state,'failure');
+  assert.throws(()=>validateStatus({...checked,source:'offline'}),/timestamp/);
+  assert.equal(releaseAsset({repository:REPO,releases:[]},'pc'),null);
+  const tag='gamexos-tablet-pc-preview-1', name='GameXOS-PC-Desktop.apk', sum='SHA256SUMS.sha256';
+  const tablet={tag,prerelease:true,url:'https://github.com/'+REPO+'/releases/tag/'+tag,assets:[{name,url:assetUrl(tag,name),size:10},{name:sum,url:assetUrl(tag,sum),size:10}]};
+  assert.equal(releaseAsset({repository:REPO,releases:[tablet]},'pc').asset.name,name);
+  assert.equal(releaseAsset({repository:REPO,releases:[{...tablet,assets:[tablet.assets[0]]}]},'pc'),null);
+  assert.equal(releaseAsset({repository:REPO,releases:[{...tablet,assets:[{...tablet.assets[0],url:'https://evil.invalid/app.apk'},tablet.assets[1]]}]},'pc'),null);
   assert(Array.isArray(catalog.devlog) && catalog.devlog.length >= 3);
   for (const item of catalog.devlog) {
     assert(nonempty(item.title) && nonempty(item.summary));
@@ -91,7 +110,7 @@ async function testData() {
 async function testStaticFiles() {
   const all = await walk(dist);
   const names = new Set(all.map(p=>relative(dist,p).replaceAll('\\','/')));
-  for (const needed of ['index.html','styles.css','app.js','data/catalog.json','data/updates.json','data/test-report.json']) assert(names.has(needed),`Missing ${needed}`);
+  for (const needed of ['index.html','styles.css','app.js','data/catalog.json','data/updates.json','data/test-report.json','data/status.json','ecosystem/suite.mjs','ecosystem/status-model.mjs','ecosystem/suite.css','ecosystem/store-cloud.js','ecosystem/store-cloud.css']) assert(names.has(needed),`Missing ${needed}`);
   let total=0;
   for (const path of all) {
     const info=await lstat(path);
@@ -105,6 +124,8 @@ async function testStaticFiles() {
       continue;
     }
     const html=await readFile(path,'utf8');
+    assert(!/Debian|x86-64 Linux|GameXOS-PC\.iso/i.test(html),'Tablet PC must not advertise the obsolete ISO');
+    for(const id of ['device-lab','store','cloud','engine','pc','status']) assert(html.includes('id="'+id+'"'),'Missing ecosystem module '+id);
     assert(/<title>[^<]+<\/title>/i.test(html),'HTML requires a page title');
     assert(/name=["']viewport["']/i.test(html),'HTML requires responsive viewport metadata');
     // Check literal local href/src references without following external network links.
@@ -128,6 +149,9 @@ try {
   testChecksumParsing();
   await testData();
   const summary = await testStaticFiles();
+  const storeTests=spawnSync(process.execPath,[join(PORTAL,'scripts','test-store-cloud.mjs')],{encoding:'utf8'});
+  assert.equal(storeTests.status,0,storeTests.stderr);
+  console.log(storeTests.stdout.trim());
   console.log(`PASS: fixture schema, latest-manager selection, checksum parser, reporting honesty, local links, and JS syntax (${summary}).`);
   console.log('No emulator or physical-device test was performed.');
 } catch (error) {

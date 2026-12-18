@@ -1,0 +1,23 @@
+{
+  "repository": "GameXOS/OneiOS",
+  "branch": "port/gamexos-dual-preview",
+  "checkedAt": null,
+  "source": "offline",
+  "services": [
+    {
+      "key": "portal",
+      "state": "unknown",
+      "run": null
+    },
+    {
+      "key": "manager",
+      "state": "unknown",
+      "run": null
+    },
+    {
+      "key": "pc",
+      "state": "unknown",
+      "run": null
+    }
+  ]
+}

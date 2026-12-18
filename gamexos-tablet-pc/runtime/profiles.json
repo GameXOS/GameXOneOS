@@ -1,0 +1,244 @@
+{
+  "schema": "gamexos.tablet-profiles/1",
+  "upstream": {
+    "repository": "fahadalijaved/OneOS",
+    "commit": "02627f8e9f9349a10803b4ac0a454b841071aec4",
+    "source": "docs/devices.json"
+  },
+  "profiles": [
+    {
+      "id": "tab-s9",
+      "label": "Galaxy Tab S9",
+      "model": "SM-X710",
+      "codename": "gts9wifi",
+      "chip": "SM8550",
+      "choices": [
+        {
+          "image": "oxygenos17-opd2514",
+          "set": "oxygen17pad",
+          "tested": false
+        }
+      ]
+    },
+    {
+      "id": "gta9",
+      "label": "Galaxy Tab A9",
+      "model": "SM-X115",
+      "codename": "gta9",
+      "chip": "MT8781V/CA",
+      "choices": [
+        {
+          "image": "oxygenos17-opd2514",
+          "set": "oxygen17pad",
+          "tested": false
+        },
+        {
+          "image": "coloros17-findx9u-in-1105",
+          "set": "x9u-in-1105-a16",
+          "tested": false
+        }
+      ]
+    },
+    {
+      "id": "gta9wifi",
+      "label": "Galaxy Tab A9 Wi-Fi",
+      "model": "SM-X110",
+      "codename": "gta9wifi",
+      "chip": "MT8781V/NA",
+      "choices": [
+        {
+          "image": "oxygenos17-opd2514",
+          "set": "oxygen17pad",
+          "tested": false
+        },
+        {
+          "image": "coloros17-findx9u-in-1105",
+          "set": "x9u-in-1105-a16",
+          "tested": false
+        }
+      ]
+    },
+    {
+      "id": "tab-s10-fe",
+      "label": "Galaxy Tab S10 FE 5G",
+      "model": "SM-X526",
+      "codename": "gts10fe",
+      "chip": "s5e8855",
+      "choices": [
+        {
+          "image": "oxygenos17-opd2514",
+          "set": "oxygen17pad",
+          "tested": false
+        }
+      ]
+    },
+    {
+      "id": "tab-s10-fe-wifi",
+      "label": "Galaxy Tab S10 FE",
+      "model": "SM-X520",
+      "codename": "gts10fewifi",
+      "chip": "s5e8855",
+      "choices": [
+        {
+          "image": "oxygenos17-opd2514",
+          "set": "oxygen17pad",
+          "tested": false
+        }
+      ]
+    },
+    {
+      "id": "tab-s10-fe-plus-wifi",
+      "label": "Galaxy Tab S10 FE+",
+      "model": "SM-X620",
+      "codename": "gts10fepwifi",
+      "chip": "s5e8855",
+      "choices": [
+        {
+          "image": "oxygenos17-opd2514",
+          "set": "oxygen17pad",
+          "tested": false
+        }
+      ]
+    },
+    {
+      "id": "tab-s12-ultra",
+      "label": "Galaxy Tab S12 Ultra",
+      "model": "SM-X940",
+      "codename": "gts12uwifi",
+      "chip": "MT6993",
+      "choices": [
+        {
+          "image": "oxygenos17-opd2514",
+          "set": "oxygen17pad",
+          "tested": false
+        }
+      ]
+    },
+    {
+      "id": "tab-s9-fe-plus",
+      "label": "Galaxy Tab S9 FE+",
+      "model": "SM-X610",
+      "codename": "gts9fepwifi",
+      "chip": "s5e8835",
+      "choices": [
+        {
+          "image": "oxygenos17-opd2514",
+          "set": "oxygen17pad",
+          "tested": false
+        }
+      ]
+    },
+    {
+      "id": "tab-s9-fe",
+      "label": "Galaxy Tab S9 FE",
+      "model": "SM-X510",
+      "codename": "gts9fewifi",
+      "chip": "s5e8835",
+      "choices": [
+        {
+          "image": "oxygenos17-opd2514",
+          "set": "oxygen17pad",
+          "tested": false
+        }
+      ]
+    },
+    {
+      "id": "tab-s9-fe-5g",
+      "label": "Galaxy Tab S9 FE 5G",
+      "model": "SM-X516",
+      "codename": "gts9fe",
+      "chip": "s5e8835",
+      "choices": [
+        {
+          "image": "oxygenos17-opd2514",
+          "set": "oxygen17pad",
+          "tested": false
+        }
+      ]
+    },
+    {
+      "id": "tab-s9-ultra",
+      "label": "Galaxy Tab S9 Ultra",
+      "model": "SM-X910",
+      "codename": "gts9uwifi",
+      "chip": "SM8550",
+      "choices": [
+        {
+          "image": "oxygenos17-opd2514",
+          "set": "oxygen17pad",
+          "tested": false
+        }
+      ]
+    },
+    {
+      "id": "tab-s11",
+      "label": "Galaxy Tab S11",
+      "model": "SM-X730",
+      "codename": "gts11wifi",
+      "chip": "MT6991",
+      "choices": [
+        {
+          "image": "oxygenos17-opd2514",
+          "set": "oxygen17pad",
+          "tested": false
+        }
+      ]
+    },
+    {
+      "id": "tab-s11-ultra",
+      "label": "Galaxy Tab S11 Ultra",
+      "model": "SM-X930",
+      "codename": "gts11uwifi",
+      "chip": "MT6991",
+      "choices": [
+        {
+          "image": "oxygenos17-opd2514",
+          "set": "oxygen17pad",
+          "tested": false
+        }
+      ]
+    },
+    {
+      "id": "tab-s11-ultra-5g",
+      "label": "Galaxy Tab S11 Ultra 5G",
+      "model": "SM-X936",
+      "codename": "gts11u",
+      "chip": "MT6991",
+      "choices": [
+        {
+          "image": "oxygenos17-opd2514",
+          "set": "oxygen17pad",
+          "tested": false
+        }
+      ]
+    },
+    {
+      "id": "tab-s10-lite",
+      "label": "Galaxy Tab S10 Lite",
+      "model": "SM-X400",
+      "codename": "gts10litewifi",
+      "chip": "s5e8835",
+      "choices": [
+        {
+          "image": "oxygenos17-opd2514",
+          "set": "oxygen17pad",
+          "tested": false
+        }
+      ]
+    },
+    {
+      "id": "tab-s10-lite-5g",
+      "label": "Galaxy Tab S10 Lite 5G",
+      "model": "SM-X406",
+      "codename": "gts10lite",
+      "chip": "s5e8835",
+      "choices": [
+        {
+          "image": "oxygenos17-opd2514",
+          "set": "oxygen17pad",
+          "tested": false
+        }
+      ]
+    }
+  ]
+}

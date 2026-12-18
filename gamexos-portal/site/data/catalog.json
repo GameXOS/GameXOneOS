@@ -124,6 +124,130 @@
       "title": "GameXIOS",
       "summary": "Separate upcoming project.",
       "body": "GameXIOS is an announced upcoming project, not part of the verified GameXOS Preview 5 APK. No download, release date, or tested device capability is claimed here."
+    },
+    {
+      "title": "GameXOS PC tablet desktop",
+      "summary": "ColorOS guest target and original optional launcher.",
+      "body": "GameXOS PC is a OneOS-runtime tablet desktop project targeting existing compatible ColorOS 17 / Pad 4 guest profiles. The Android launcher preserves existing applications and uses public Android APIs for display adaptation, launch requests and settings shortcuts. Samsung DeX files, Samsung services and proprietary interface assets are not distributed. True freeform multi-window and external screen behavior depend on OS support; exact ColorOS Control Center hosting is not implemented. All listed tablet profiles are experimental candidates, not verified ports. Other models require a separately mapped profile."
+    },
+    {
+      "title": "Desktop ecosystem",
+      "summary": "Read-only diagnostics, original wallpapers, local preferences and build status.",
+      "body": "Device Lab lists pinned tablet candidates. GameX Engine uses a separate native APK for read-only diagnostics when published. GameX Store lists actual public APK assets and original landscape wallpapers; themes apply to the portal only. GameX Cloud exports or imports three local portal preferences without accounts or remote backup. Status reads the public GitHub Actions API or its build-time snapshot; no uptime or device boot claim is made."
+    }
+  ],
+  "desktopProfiles": [
+    {
+      "model": "SM-X110",
+      "name": "Galaxy Tab A9 Wi-Fi",
+      "status": "Experimental candidate",
+      "tested": false,
+      "notes": "Pinned upstream Pad 4 and ColorOS 17 phone guest candidates; exact identity and package checks required. No GameXOS PC boot or navigation validation."
+    },
+    {
+      "model": "SM-X115",
+      "name": "Galaxy Tab A9 LTE",
+      "status": "Experimental candidate",
+      "tested": false,
+      "notes": "Pinned upstream Pad 4 and ColorOS 17 phone guest candidates; exact identity and package checks required. No GameXOS PC boot or navigation validation."
+    },
+    {
+      "model": "SM-X710",
+      "name": "Galaxy Tab SM-X710",
+      "status": "Experimental candidate",
+      "tested": false,
+      "notes": "Pinned upstream Pad 4 candidate; exact identity and package checks required. No GameXOS PC boot or navigation validation."
+    },
+    {
+      "model": "SM-X526",
+      "name": "Galaxy Tab SM-X526",
+      "status": "Experimental candidate",
+      "tested": false,
+      "notes": "Pinned upstream Pad 4 candidate; exact identity and package checks required. No GameXOS PC boot or navigation validation."
+    },
+    {
+      "model": "SM-X520",
+      "name": "Galaxy Tab SM-X520",
+      "status": "Experimental candidate",
+      "tested": false,
+      "notes": "Pinned upstream Pad 4 candidate; exact identity and package checks required. No GameXOS PC boot or navigation validation."
+    },
+    {
+      "model": "SM-X620",
+      "name": "Galaxy Tab SM-X620",
+      "status": "Experimental candidate",
+      "tested": false,
+      "notes": "Pinned upstream Pad 4 candidate; exact identity and package checks required. No GameXOS PC boot or navigation validation."
+    },
+    {
+      "model": "SM-X940",
+      "name": "Galaxy Tab SM-X940",
+      "status": "Experimental candidate",
+      "tested": false,
+      "notes": "Pinned upstream Pad 4 candidate; exact identity and package checks required. No GameXOS PC boot or navigation validation."
+    },
+    {
+      "model": "SM-X610",
+      "name": "Galaxy Tab SM-X610",
+      "status": "Experimental candidate",
+      "tested": false,
+      "notes": "Pinned upstream Pad 4 candidate; exact identity and package checks required. No GameXOS PC boot or navigation validation."
+    },
+    {
+      "model": "SM-X510",
+      "name": "Galaxy Tab SM-X510",
+      "status": "Experimental candidate",
+      "tested": false,
+      "notes": "Pinned upstream Pad 4 candidate; exact identity and package checks required. No GameXOS PC boot or navigation validation."
+    },
+    {
+      "model": "SM-X516",
+      "name": "Galaxy Tab SM-X516",
+      "status": "Experimental candidate",
+      "tested": false,
+      "notes": "Pinned upstream Pad 4 candidate; exact identity and package checks required. No GameXOS PC boot or navigation validation."
+    },
+    {
+      "model": "SM-X910",
+      "name": "Galaxy Tab SM-X910",
+      "status": "Experimental candidate",
+      "tested": false,
+      "notes": "Pinned upstream Pad 4 candidate; exact identity and package checks required. No GameXOS PC boot or navigation validation."
+    },
+    {
+      "model": "SM-X730",
+      "name": "Galaxy Tab SM-X730",
+      "status": "Experimental candidate",
+      "tested": false,
+      "notes": "Pinned upstream Pad 4 candidate; exact identity and package checks required. No GameXOS PC boot or navigation validation."
+    },
+    {
+      "model": "SM-X930",
+      "name": "Galaxy Tab SM-X930",
+      "status": "Experimental candidate",
+      "tested": false,
+      "notes": "Pinned upstream Pad 4 candidate; exact identity and package checks required. No GameXOS PC boot or navigation validation."
+    },
+    {
+      "model": "SM-X936",
+      "name": "Galaxy Tab SM-X936",
+      "status": "Experimental candidate",
+      "tested": false,
+      "notes": "Pinned upstream Pad 4 candidate; exact identity and package checks required. No GameXOS PC boot or navigation validation."
+    },
+    {
+      "model": "SM-X400",
+      "name": "Galaxy Tab SM-X400",
+      "status": "Experimental candidate",
+      "tested": false,
+      "notes": "Pinned upstream Pad 4 candidate; exact identity and package checks required. No GameXOS PC boot or navigation validation."
+    },
+    {
+      "model": "SM-X406",
+      "name": "Galaxy Tab SM-X406",
+      "status": "Experimental candidate",
+      "tested": false,
+      "notes": "Pinned upstream Pad 4 candidate; exact identity and package checks required. No GameXOS PC boot or navigation validation."
     }
   ]
 }

@@ -1071,3 +1071,8 @@ Every public release note and asset explanation should be written in English. Th
 | `*.sha256` | A checksum sidecar; it is used to detect incomplete or altered downloads and is not installed. |
 
 A checksum file does not contain the software itself. A successful checksum check confirms file integrity against the published checksum; it does not prove device compatibility or successful boot.
+
+
+### GameXOS PC tablet desktop preview
+
+The tablet desktop/Device Tools companion workflow is documented in [GameXOS PC](../gamexos-tablet-pc/README.md), with the exact pinned OneOS profile gate in [runtime adapter](../gamexos-tablet-pc/runtime/README.md). `.github/workflows/gamexos-tablet-pc.yml` compiles, tests and verifies the original APKs and only then publishes the experimental `gamexos-tablet-pc-preview-1` prerelease (desktop APK, Device Tools APK, SHA-256). The portal refreshes after verified publication. This is an ordinary opt-in Android app preview for an already-working OneOS/ColorOS guest, not a new guest image, Debian ISO, DeX framework or proven physical boot. No OEM binaries or system changes are included.

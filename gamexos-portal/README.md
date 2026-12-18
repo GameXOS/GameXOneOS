@@ -15,8 +15,18 @@ Live portal: [GameXOS Release Center](https://gamexos.github.io/OneiOS/).
 | Telegram Bot 2.0 | Optional, one-way announcement to the existing project chat after a successful verified deployment. |
 | DevLog | Project milestones and links to release history, source and development notes. |
 | Wiki | Plain-language architecture, supported profiles, verification and troubleshooting notes. |
+| Device Lab | Select exact pinned tablet candidate profiles; use the separate diagnostics APK when published. |
+| GameX Store | Published release APK assets, original landscape wallpapers and portal themes. |
+| GameX Cloud | Local browser preference export/import only; no account, remote sync or device files. |
+| GameX Engine | Read-only Android diagnostics through the separately published Device Tools APK. |
+| GameXOS PC | OneOS/ColorOS 17 / Pad 4 target, original optional Android tablet launcher; no firmware redistribution. |
+| GameXOS Status | Public Actions observations and explicit manual live refresh; no uptime guarantees. |
 
 The current collection is published as an experimental manager preview, [Collection Preview 5](https://github.com/GameXOS/OneiOS/releases/tag/gamexos-multi-preview-5). Its seven cards select existing guest-image options through upstream device/package compatibility checks. The labels do not represent seven newly developed operating systems. A37 and SM-X110 have experimental entries, not confirmed boots. No hardware boot, navigation, or performance claim is made by this portal.
+
+## GameXOS PC tablet project
+
+The tablet desktop targets the existing compatible OneOS/ColorOS 17 / Pad 4 guest profiles. The original Android shell uses public APIs and does not copy, modify or redistribute Samsung DeX, Samsung system services or proprietary UI assets. Existing ColorOS apps remain untouched. Actual guest boot, freeform multi-window, OEM Control Center hosting and external-display support depend on OS/device support and are not verified by the portal. The Device Lab lists the 16 identified upstream Pad 4 candidate tablet models, each untested. Other Tab A/S/FE/FE+ Wi-Fi and cellular models are future targets and not supported by inference. Downloads are shown only when the exact project release has its matching APK and checksum.
 
 ## Local build and preview
 
@@ -51,6 +61,7 @@ The browser reads static resources from `dist/data/`:
 - `catalog.json`: system card, device profile, DevLog and Wiki content with current limitations.
 - `updates.json`: refresh time, repository, newest qualifying manager release, published releases and their assets.
 - `test-report.json`: check time, evidence/run reference, individual results and hardware state.
+- `status.json`: public workflow observation; offline/unavailable states cannot assert success. The visitor may explicitly refresh from the public API. No private GitHub or device data is requested.
 
 Normal Actions generation checks the actual public manager asset. A checksum verifies that downloaded bytes agree with a reference; it does not establish safety, device compatibility, ownership rights, or an official manufacturer endorsement. The portal does not redistribute upstream images or binaries. It links to the existing project release rather than duplicating APKs inside the static site.
 

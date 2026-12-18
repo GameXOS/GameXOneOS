@@ -1,0 +1,8 @@
+{
+  "schema": "oneos.stage/2",
+  "versionCode": 226,
+  "profile": "gta9wifi",
+  "image": "oxygenos17-opd2514",
+  "set": "oxygen17pad",
+  "created": 1792000000
+}

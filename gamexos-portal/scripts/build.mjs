@@ -11,6 +11,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { emptyStatus, fetchStatus, validateStatus } from '../site/ecosystem/status-model.mjs';
 
 export const REPO = 'GameXOS/OneiOS';
 export const PORTAL = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -287,17 +288,23 @@ async function main() {
     await cp(site,staged,{recursive:true,force:true});
     await chmod(staged,0o755);
     const dataDir = join(staged,'data');
-    let updates, report;
+    let updates, report, status;
     if (offline) {
       updates = validateUpdates(JSON.parse(await readFile(join(dataDir,'updates.json'),'utf8')));
       report = validateReport(JSON.parse(await readFile(join(dataDir,'test-report.json'),'utf8')));
       demand(report.checkedAt === null, 'Offline snapshot must not contain live test results');
+      status = validateStatus(JSON.parse(await readFile(join(dataDir,'status.json'),'utf8')));
+      demand(status.source === 'offline', 'Offline build cannot claim online status');
     } else {
       updates = await loadReleases();
       report = validateReport(await verifyManager(updates));
+      // The optional public status snapshot never substitutes for the mandatory APK verification.
+      try { status = await fetchStatus(); }
+      catch { status = emptyStatus('unavailable'); }
     }
     await writeFile(join(dataDir,'updates.json'),JSON.stringify(updates,null,2)+'\n');
     await writeFile(join(dataDir,'test-report.json'),JSON.stringify(report,null,2)+'\n');
+    await writeFile(join(dataDir,'status.json'),JSON.stringify(validateStatus(status),null,2)+'\n');
     await rm(dist,{recursive:true,force:true});
     await rename(staged,dist);
     console.log(`${offline ? 'Offline snapshot (no live validation)' : 'Verified public release'}: ${updates.latest.tag}`);

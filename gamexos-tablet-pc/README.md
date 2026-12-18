@@ -1,0 +1,31 @@
+# GameXOS PC — Galaxy Tab desktop project
+
+GameXOS PC targets OneOS-hosted Android tablets, not an x86 Debian distribution. The intended guest foundation is the existing ColorOS 17 / Pad 4 profile selected by OneOS's real compatibility mechanisms. This preview is an original, ordinary Android desktop shell plus diagnostics companion; it does not contain ColorOS/One UI firmware, Samsung DeX system code, or a rewritten OS image.
+
+## Architecture and integration contract
+
+| Layer | Preview behavior |
+| --- | --- |
+| OneOS runtime | Unmodified. Exact upstream guest/profile gate remains authoritative. |
+| ColorOS 17 | No replacement, removal, disablement or modification of its stock apps, settings, camera/gallery, phone/messaging/contacts, file manager, Control Center, animations or services. Those remain in the actual matching guest. |
+| GameXOS PC desktop | Original glass-inspired tablet launcher with desktop taskbar, app picker, installed-app shortcuts, adaptable layout, input controls and Android public window/display APIs. Optional Home selection handled by Android. |
+| Multi-window | Launch bounds and external display display-ID requests are hints when the host permits them. No private OEM APIs, no force-enable of freeform, no claim of native DeX window manager. |
+| Controls | Right taskbar control opens supported public Android settings panels, with settings fallback. Not a native ColorOS Control Center binding. |
+| Device Lab and Engine | Local permission-free companion app, host self-test, RAM, storage, battery temperature if exposed, and foreground app frame timing only. No root, thermal override, performance boost or global game FPS. |
+| GameX Store / Cloud / Status | Existing web portal modules linked from the desktop. Store points to actual releases and original themes/wallpapers; Cloud is portable local preferences backup (no account backend); Status reads real Actions results, not guaranteed service uptime. |
+
+## ColorOS/DeX assessment
+
+The requested Samsung One UI 9.5 DeX framework, proprietary system package and service binaries have not been supplied with distribution permission or verified runtime ABI compatibility. No Samsung binaries are copied, re-signed, redistributed or injected here. Actual DeX requires a compatible Samsung host implementation, framework/services, privileged permissions and OEM signing; this preview neither assumes nor circumvents them. If a supported public implementation becomes available, evaluate its actual source and license separately. This independently designed shell is the fallback, not a visually indistinguishable copy or an OEM compatibility claim.
+
+Public interface notes: Android [ActivityOptions](https://developer.android.com/reference/android/app/ActivityOptions) documents that window bounds hints can be ignored when freeform/PiP is not supported and display placement can be rejected. [Settings.Panel](https://developer.android.com/reference/android/provider/Settings.Panel) documents the limited public floating settings panels. Samsung [DeX development guidance](https://developer.samsung.com/sdp/blog/en/2017/05/11/samsung-dex-multi-instance-application-on-samsung-dex) concerns apps operating on compatible DeX hosts, not a redistribution license or an OEM port. No assertion is made about a particular One UI 9.5 binary's internals.
+
+## Tablet profile policy
+
+Galaxy Tab A and S families including FE/FE+ and Wi-Fi/cellular versions are target families, not blanket support. The runtime adapter checks exact upstream profile evidence; unlisted or ambiguous device/model/guest pairs fail closed. All listed Pad 4 candidates remain physical-device-unverified. Do not infer support from a similar retail name or suffix. Android Home change is user-controlled and reversible with native Settings; the preview never flashes, roots or removes system apps. A compatible ColorOS guest must already be working via OneOS.
+
+## Build and release
+
+The independent GitHub Actions workflow `gamexos-tablet-pc.yml` builds the Android desktop and Device Tools APKs and validates their package structure, signatures and SHA-256. It runs host tests and the local adapter gate. It publishes an immutable experimental prerelease `gamexos-tablet-pc-preview-1` only after those steps pass and compares the public assets with the generated content. The release is not an operating-system image; it does not establish successful tablet boot, runtime ABI compatibility, DeX support or hardware performance. No actual device has been connected to these Actions runners. No Debian ISO is built in this workflow.
+
+Install only on a test device after checking the actual release notes and checksums. Existing Home and system apps are kept. Preview debug keys may differ; no guarantee of updating an older APK in place.
