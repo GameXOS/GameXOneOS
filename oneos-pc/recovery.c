@@ -27,7 +27,16 @@ Status efi_main(void *image,System *t){
     }
     if(rsdp==1 && rsdp_ok(map,root)){
         say("ACPI 2.0 RSDP checksum valid\r\n");
-        if(inspect(map,root)) say("XSDT FADT DSDT MADT GTDT checks passed\r\n");
+        if(inspect(map,root)){
+            say("XSDT FADT DSDT MADT GTDT checks passed\r\n");
+#ifdef QEMU_LAB
+            uint16_t hex[19];
+            for(int j=0;j<16;j++) hex[j]="0123456789abcdef"[((uintptr_t)root>>(60-4*j))&15];
+            hex[16]=13; hex[17]=10; hex[18]=0;
+            say("QEMU RSDP ");
+            t->out->write(t->out,hex);
+#endif
+        }
         else say("ACPI tree incomplete or invalid\r\n");
     }else say("ACPI root unavailable, unsafe or ambiguous\r\n");
     if(fdt==1)say("FDT pointer advertised, unverified\r\n");

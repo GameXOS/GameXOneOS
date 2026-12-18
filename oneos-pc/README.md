@@ -61,3 +61,9 @@ translation. Never install these as ACPI resource descriptors. No table is injec
 Recovery checks firmware-supplied ACPI roots, checksums, X_DSDT and basic ARM GIC
 records within ACPI memory descriptors. The Linux host test uses synthetic tables.
 The QEMU run checks the virtual firmware only. Neither authorizes a tablet install.
+
+The QEMU-only CI build prints the virtual RSDP address with QEMU_LAB defined.
+After EFI returns, the host pauses its disposable guest via a local QMP socket
+and copies RSDP, XSDT, FACP, DSDT, APIC and GTDT to QEMU-only-ACPI/.
+All six dumps must pass independent checksum verification. They describe the
+virtual machine and must never be used as Samsung firmware or injected on a tablet.
