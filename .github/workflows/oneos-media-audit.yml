@@ -1,0 +1,28 @@
+name: Tiny11 ARM64 offline media inspection
+on:
+  workflow_dispatch:
+  push:
+    branches: [port/gamexos-dual-preview]
+    paths: ['oneos-release/inspect.sh', '.github/workflows/oneos-media-audit.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y wimtools p7zip-full aria2
+      - name: Fetch public metadata-pinned media for inspection only
+        run: |
+          aria2c --max-tries=3 --connect-timeout=40 --timeout=90 -x4 -s4 --summary-interval=30 --console-log-level=warn --file-allocation=none --out=media.iso 'https://archive.org/download/tiny11_25H2/tiny11_25H2_Oct25_arm64.iso'
+          bash oneos-release/inspect.sh media.iso
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tiny11-ARM64-inspection-only
+          path: |
+            evidence/*.sha256
+            evidence/metadata.json
+          if-no-files-found: error

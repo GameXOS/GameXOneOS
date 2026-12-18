@@ -1,0 +1,68 @@
+name: OneOS PC - verified stable Telegram notice
+on:
+  push:
+    branches: [port/gamexos-dual-preview]
+    paths: ['oneos-release/stable.json', 'oneos-release/stable.sig']
+permissions:
+  contents: read
+concurrency:
+  group: oneos-pc-stable-notice
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      tag: ${{ steps.gate.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: gate
+        env:
+          KEY: ${{ vars.ONEOS_PC_QA_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          cd oneos-release
+          test -n "$KEY"
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/qa.pem"
+          openssl dgst -sha256 -verify "$RUNNER_TEMP/qa.pem" -signature stable.sig stable.json
+          tag=$(python3 verify.py stable.json)
+          git fetch --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "refs/tags/$tag"
+          git diff --exit-code FETCH_HEAD HEAD -- ../oneos-pc ../gamexos-dual
+          curl --proto '=https' -fsS "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/$tag" -o release.json
+          curl --proto '=https' --proto-redir '=https' -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/OneOS-PC-Installer.zip" -o installer.zip
+          unzip -tq installer.zip
+          curl --proto '=https' -fsS https://gamexos.github.io/OneiOS/data/oneos-pc-stable.json -o portal.json
+          python3 verify.py stable.json release.json installer.zip portal.json
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+  notify:
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Reserve one notice per tag before sending
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.verify.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/notice-$TAG" -f sha="$GITHUB_SHA" >/dev/null
+      - name: Send verified stable release to the existing chat
+        env:
+          TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TAG: ${{ needs.verify.outputs.tag }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request
+          tag=os.environ['TAG']
+          msg='OneOS PC · '+tag+'\nWindows 11 ARM64 dual boot for the verified Galaxy Tab models. Check your exact profile before installing. Licensed Windows media required.\nhttps://github.com/GameXOS/OneiOS/releases/tag/'+tag
+          try:
+              url='https://api.telegram.org/bot'+os.environ['TOKEN']+'/sendMessage'
+              req=urllib.request.Request(url,json.dumps({'chat_id':'@gamexoschat','text':msg}).encode(),{'Content-Type':'application/json'})
+              with urllib.request.urlopen(req,timeout=20) as response: data=json.load(response)
+              if not data.get('ok'):raise ValueError()
+              print('Telegram confirmed',data['result']['message_id'])
+          except Exception:raise SystemExit('Unconfirmed delivery. Check chat before retrying.') from None
+          PY
