@@ -3,6 +3,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 python3 test.py
 python3 test_resources.py
+python3 test_x610_audit.py
+python3 x610_audit.py >/dev/null
 python3 test_qemu_acpi.py
 cc -std=c11 -Wall -Wextra -Werror acpi_test.c -o /tmp/oneos-acpi-test
 /tmp/oneos-acpi-test
@@ -12,6 +14,13 @@ mkdir -p out
 clang --target=aarch64-windows-msvc -ffreestanding -fshort-wchar -fno-stack-protector -Wall -Werror -O2 -DQEMU_LAB -c recovery.c -o recovery.obj
 lld-link /machine:arm64 /subsystem:efi_application /entry:efi_main /nodefaultlib /out:out/Recovery.efi recovery.obj
 python3 check.py --efi out/Recovery.efi
+python3 - <<'PY'
+from x610_audit import pe_info
+with open("out/Recovery.efi", "rb") as f:
+    info = pe_info(f)
+if info["machine"] != "ARM64" or info["arm64_native_header"]:
+    raise SystemExit("EFI application confused with kernel driver")
+PY
 python3 - <<'PYGEN'
 from pathlib import Path
 data=Path("out/Recovery.efi").read_bytes()

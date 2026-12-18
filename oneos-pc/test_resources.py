@@ -23,6 +23,7 @@ class Resources(unittest.TestCase):
                 self.assertNotIn("private", str(result))
                 self.assertEqual(set(result["android_paths"]), {"ufs", "touch_spi"})
                 self.assertFalse(result["installation_allowed"])
+                self.assertIsNone(result["android_boot"]["verified_boot"])
 
     def test_missing_and_other_boards(self):
         for key in IDENTITY:
@@ -32,7 +33,7 @@ class Resources(unittest.TestCase):
     def test_raw_cells_and_missing_devices(self):
         def fetch(cmd, *args):
             if cmd == "getprop":
-                return IDENTITY[args[0]].encode()
+                return IDENTITY.get(args[0], "").encode()
             path = args[-1]
             if "13500000.ufs" not in path:
                 return b"Permission denied"
@@ -42,6 +43,7 @@ class Resources(unittest.TestCase):
                 return bytes.fromhex("0000000013500000")
             return b"bad"
         data = collect(fetch)
+        self.assertIsNone(data["android_boot"]["locked"])
         self.assertFalse(data["installation_allowed"])
         self.assertIsNone(data["raw_dt_cells"]["touch_spi"])
         self.assertEqual(data["raw_dt_cells"]["ufs"],

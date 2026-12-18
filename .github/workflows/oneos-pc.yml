@@ -34,3 +34,13 @@ jobs:
           $report = .\oneos-pc\OneOS-Control.ps1 -Json | ConvertFrom-Json
           if ($report.InstallationAllowed -ne $false -or $report.NativeArm64 -ne $false -or !$report.Build) {throw 'Unexpected device state'}
           Write-Output "Inventory OK on x64 host, Windows ARM64 installation unavailable"
+      - name: Reject the host x64 storage driver as an ARM64 candidate
+        shell: pwsh
+        run: |
+          $sys = Join-Path $env:SystemRoot 'System32\drivers\disk.sys'
+          $audit = python oneos-pc/x610_audit.py --driver storage $sys | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $audit.installation_allowed -ne $false) { throw 'Unexpected audit state' }
+          $driver = $audit.drivers.storage.candidate
+          if ($driver.machine -ne 'x64' -or $driver.arm64_native_header -ne $false) { throw 'Architecture check failed' }
+          if ($driver.sha256 -ne (Get-FileHash -LiteralPath $sys).Hash) { throw 'Wrong driver digest' }
+          Write-Output "Host storage driver rejected. Authenticode status $($driver.authenticode)"

@@ -72,3 +72,24 @@ Recovery also queries EFI Block I/O handle metadata. It separates partition
 handles from whole media and reports the largest capacity in MiB. A whole
 medium can be virtual. A removable flag does not identify USB, and a fixed
 disk does not prove UFS. No media is selected and no block requests are issued.
+
+### SM-X610 prerequisite review
+Run `python3 x610_audit.py` in this directory with Python 3.11 or newer.
+The bundled profile describes an Android capture. The build identifier comes
+from the Android fingerprint. It does not give the bootloader firmware version.
+For current observations, use x610_resources.py with ADB or a findings archive.
+Conflicting lock flags produce null. Android verified boot cannot establish
+UEFI Secure Boot.
+
+The [pinned OneOS runtime](https://github.com/fahadalijaved/OneOS/blob/02627f8e9f9349a10803b4ac0a454b841071aec4/README.md)
+shares the One UI kernel. The guest images have no independent boot path
+established here. Recovery.efi and the lab ACPI dumps describe a virtual boot.
+
+Optional local check on Windows with Python 3.11 or newer
+`python x610_audit.py --driver storage C:\review\controller.sys`.
+Repeat --driver for separate roles in the JSON output. The tool hashes the SYS
+and inspects its [PE header](https://learn.microsoft.com/windows/win32/debug/pe-format).
+On Windows it also queries Authenticode. Null means unavailable. The role is
+user-supplied. No verified hardware ID, INF binding, package provenance, license
+or boot test can be inferred from a native ARM64 header or a valid signature.
+No driver is loaded. All installation decisions remain blocked.
