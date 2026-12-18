@@ -31,7 +31,8 @@ s=s[:start]+'''        // GameXOS only. A missing profile remains unsupported; n
             CatalogEntry("GameXOS · Pure", selection.pure, R.drawable.gamexos_pure_art, available.any { it.id == selection.pure.id }),
             CatalogEntry("GameXOS · Ultra", selection.ultra, R.drawable.gamexos_ultra_art, available.any { it.id == selection.ultra.id }),
             CatalogEntry("GameXOS · Vision", selection.vision, R.drawable.gamexos_vision_art, available.any { it.id == selection.vision.id }),
-            CatalogEntry("GameXOS · Future", selection.future, R.drawable.gamexos_future_art, available.any { it.id == selection.future.id })
+            CatalogEntry("GameXOS · Future", selection.future, R.drawable.gamexos_future_art, available.any { it.id == selection.future.id }),
+            CatalogEntry("GameXOS · Galaxy", selection.galaxy, R.drawable.gamexos_galaxy_art, available.any { it.id == selection.galaxy.id })
         )
 
 '''+s[end:]
@@ -94,6 +95,7 @@ for name,base,light,accent,shape in [
     ("ultra",(34,15,15),(133,47,22),"#FFC384","bolt"),
     ("vision",(20,21,30),(73,65,95),"#F4EBFF","orbit"),
     ("future",(12,18,52),(50,69,156),"#99CFFF","star"),
+    ("galaxy",(12,16,35),(45,82,145),"#D3E4FF","galaxy"),
 ]:
     im=Image.new("RGB",(w,h))
     px=im.load()
@@ -112,6 +114,11 @@ for name,base,light,accent,shape in [
         d.ellipse((cx-114,cy-114,cx+114,cy+114),outline=accent,width=12)
         d.ellipse((cx-38,cy-38,cx+38,cy+38),fill=accent)
         d.ellipse((cx+78,cy-83,cx+106,cy-55),fill=accent)
+    elif shape=="galaxy":
+        for radius, angle in [(124,0),(94,55),(63,110)]:
+            d.arc((cx-radius,cy-radius,cx+radius,cy+radius),angle,angle+285,fill=accent,width=11)
+        d.ellipse((cx-16,cy-16,cx+16,cy+16),fill=accent)
+        d.ellipse((cx+86,cy-91,cx+104,cy-73),fill="#91B7FF")
     else:
         d.polygon([(cx,cy-142),(cx+28,cy-28),(cx+142,cy),(cx+28,cy+28),(cx,cy+142),(cx-28,cy+28),(cx-142,cy),(cx-28,cy-28)],fill=accent)
     im.save(res/("gamexos_"+name+"_art.png"))
@@ -168,5 +175,5 @@ s=once(s,"    fun bindArtwork(resource: Int) {\n        if (artwork == resource)
 s=once(s,"        if (artwork == 0) return","        if (isGameXOSCard || artwork == 0) return")
 p.write_text(s)
 g=root/"app-android/app/build.gradle.kts"
-g.write_text(once(g.read_text(),'versionName = "0.5.76-gamexos-experimental3"','versionName = "0.5.76-gamexos-multi-preview4"'))
-print("Six named cards and five distinct static artworks; Classic animation retained.")
+g.write_text(once(g.read_text(),'versionName = "0.5.76-gamexos-experimental3"','versionName = "0.5.76-gamexos-multi-preview5"'))
+print("Seven named cards and six distinct static artworks; Classic animation retained.")

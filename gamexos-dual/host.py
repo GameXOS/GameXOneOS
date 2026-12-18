@@ -20,7 +20,7 @@ elif grep -q '^  "image": "coloros17-findx9u-in-1105",$' "$STAGE/.oneos_stage"; 
     GX_IMAGE=coloros17-findx9u-in-1105
 elif grep -q '^  "image": "oxygenos17-opd2514",$' "$STAGE/.oneos_stage"; then
     GX_IMAGE=oxygenos17-opd2514
-elif grep -qE '^  "image": "(pixelos17-onyx|oxygenos16-cph2745|nothingos5-asteroids|nothingos5-metroid|pixel18-panther|android18-gsi)",$' "$STAGE/.oneos_stage"; then
+elif grep -qE '^  "image": "(pixelos17-onyx|oxygenos16-cph2745|nothingos5-asteroids|nothingos5-metroid|pixel18-panther|android18-gsi|oneui95-s948b)",$' "$STAGE/.oneos_stage"; then
     GX_IMAGE=gamexos-stock-ui
 fi
 case "$GX_IMAGE" in
@@ -44,12 +44,12 @@ done
 # End dual preview'''
 replace(p,'# End GameXOS','# End GameXOS\n'+block)
 # Avoid staging the Lineage setup activity through the older fallback path on ColorOS.
-replace(p,'# GameXOS Experimental. Keep these profiles on their own upstream packages.','# GameXOS Experimental. Keep these profiles on their own upstream packages.\nif ! grep -qE \'^  "image": "(coloros17-findx9u-in-1105|oxygenos17-opd2514|pixelos17-onyx|oxygenos16-cph2745|nothingos5-asteroids|nothingos5-metroid|pixel18-panther|android18-gsi)",$\' "$STAGE/.oneos_stage"; then')
+replace(p,'# GameXOS Experimental. Keep these profiles on their own upstream packages.','# GameXOS Experimental. Keep these profiles on their own upstream packages.\nif ! grep -qE \'^  "image": "(coloros17-findx9u-in-1105|oxygenos17-opd2514|pixelos17-onyx|oxygenos16-cph2745|nothingos5-asteroids|nothingos5-metroid|pixel18-panther|android18-gsi|oneui95-s948b)",$\' "$STAGE/.oneos_stage"; then')
 replace(p,'# End GameXOS\n# GameXOS dual preview','fi\n# End GameXOS\n# GameXOS dual preview')
 # Do not stage the Lineage-specific GameXOS setup activity on ColorOS.
 # No separate gestures APK is included.
 g=root/'app-android/app/build.gradle.kts'
-replace(g,'versionCode = 219','versionCode = 225')
+replace(g,'versionCode = 219','versionCode = 226')
 print("Dual guest APK staging configured; stock ColorOS image pins retained.")
 # Retain the exact upstream device profile and package set.
 phones=json.loads((root/'docs/devices.json').read_text())['phones']
@@ -62,7 +62,7 @@ model=root/'app-android/core/model/src/main/kotlin/com/fahadali/oneos/core/model
 (model/'GameXOSCatalog.kt').write_text("""package com.fahadali.oneos.core.model
 /** Select only existing supported upstream image IDs, never change profile gates. */
 object GameXOSCatalog {
- data class Selection(val classic: ImageRef, val next: ImageRef, val classicUiOnly: Boolean, val pure: ImageRef, val ultra: ImageRef, val vision: ImageRef, val future: ImageRef)
+ data class Selection(val classic: ImageRef, val next: ImageRef, val classicUiOnly: Boolean, val pure: ImageRef, val ultra: ImageRef, val vision: ImageRef, val future: ImageRef, val galaxy: ImageRef)
  fun forProfile(p: PhoneProfile?): Selection {
   val available = p?.images().orEmpty()
   val pad = available.any { it.id == Images.ID_OXYGEN17_PAD }
@@ -74,7 +74,7 @@ object GameXOSCatalog {
       if (pad) Images.OXYGEN17_PAD else Images.FIND_X9U_IN_1105, uiOnly,
       Images.PIXELOS_ONYX, Images.OXYGEN16,
       if (available.any { it.id == Images.ID_NOTHING_ASTEROIDS }) Images.NOTHING_ASTEROIDS else Images.NOTHING_METROID,
-      if (available.any { it.id == Images.ID_PIXEL18_PANTHER }) Images.PIXEL18_PANTHER else Images.ANDROID18_GSI)
+      if (available.any { it.id == Images.ID_PIXEL18_PANTHER }) Images.PIXEL18_PANTHER else Images.ANDROID18_GSI, Images.ONEUI95)
  }
 }
 """)
@@ -101,7 +101,11 @@ class GameXOSTabA9Test {
   assertEquals(Images.ID_OXYGEN16, phone.ultra.id)
   assertEquals(Images.ID_NOTHING_ASTEROIDS, phone.vision.id)
   assertEquals(Images.ID_PIXEL18_PANTHER, phone.future.id)
-  assertTrue(listOf(phone.classic, phone.next, phone.pure, phone.ultra, phone.vision, phone.future).all { a37.choice(it.id) != null })
+  assertTrue(listOf(phone.classic, phone.next, phone.pure, phone.ultra, phone.vision, phone.future, phone.galaxy).all { a37.choice(it.id) != null })
+  assertEquals(Images.ID_ONEUI95, phone.galaxy.id)
+  assertEquals(Images.ID_ONEUI95, selected.galaxy.id)
+  assertNotNull(a37.choice(phone.galaxy.id))
+  assertNotNull(p.choice(selected.galaxy.id))
   assertEquals(Images.ID_PIXEL18_PANTHER, selected.future.id)
   assertNull(p.choice(selected.pure.id))
   assertNull(p.choice(selected.ultra.id))
