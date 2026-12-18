@@ -2,6 +2,8 @@
 
 A static, independently maintained project hub for the experimental GameXOS preview collection in [GameXOS/OneiOS](https://github.com/GameXOS/OneiOS/tree/port/gamexos-dual-preview). It does not replace, rebrand, or modify the underlying OneOS guest images or existing device compatibility checks.
 
+Live portal: [GameXOS Release Center](https://gamexos.github.io/OneiOS/).
+
 ## Portal features
 
 | Area | Purpose |
@@ -37,7 +39,8 @@ For a repository that does not already use GitHub Actions as its Pages source:
 
 1. Open the repository's **Settings > Pages**.
 2. Choose **GitHub Actions** under Build and deployment.
-3. Check the workflow run under **Actions** and use the Pages deployment URL returned by the successful deployment job.
+3. In **Settings > Environments > github-pages**, keep the existing `main` branch rule and add the exact `port/gamexos-dual-preview` deployment branch rule. Do not switch the environment to unrestricted deployment.
+4. Check the workflow run under **Actions** and use the Pages deployment URL returned by the successful deployment job. The first verified deployment is recorded in [Actions run 50238448005](https://github.com/GameXOS/OneiOS/actions/runs/50238448005).
 
 Do not change the preview branch or redirect existing releases just to activate Pages. A custom domain, if desired, is a separate Pages configuration decision. No Pages URL should be advertised as live until the deployment succeeds and the site can be opened. If repository settings or deployment protection prevent Pages publication, the generated artifact may still be downloaded for review.
 
@@ -65,7 +68,7 @@ node gamexos-portal/scripts/announce.mjs
 
 It expects the GitHub Actions environment variables `GITHUB_REPOSITORY` and `GITHUB_SHA`, the deployment's HTTPS URL in `GAME_XOS_SITE_URL`, and the optional existing bot secret. A missing token produces an explicit skip. A Telegram rejection fails the announcement step without exposing credentials. Offline validation cannot cause a live announcement.
 
-To inspect the outgoing message locally without any network call, run the helper with `--dry-run` after building the portal, supplying the repository, current commit SHA, and anticipated Pages URL. Dry runs clearly distinguish unverified offline data from verified release data. Do not send a second notice for a retry of the same deployment.
+To inspect the outgoing message locally without any network call, run the helper with `--dry-run` after building the portal, supplying the repository, current commit SHA, and anticipated Pages URL. Dry runs clearly distinguish unverified offline data from verified release data. Do not send a second notice for a retry of the same deployment. The announcement step is intentionally skipped on reruns to prevent duplicate messages. The next verified fresh portal deployment may send one new announcement.
 
 The DevLog links to the project's existing YouTube channel [@GameXOS](https://www.youtube.com/@GameXOS). Video publication remains manual through the channel's permitted YouTube Studio workflow; the portal does not authorize or call YouTube APIs. Do not circumvent upload limits.
 
