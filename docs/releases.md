@@ -1,5 +1,10 @@
 # Releases
 
+## GameXOS Collection portal (fork-specific)
+
+The GameXOS fork publishes a static [GameXOS Portal](https://gamexos.github.io/OneiOS/) from the `port/gamexos-dual-preview` branch. Its [portal guide](../gamexos-portal/README.md) describes the separate site workflow, public manager-release manifest, Test Lab, bug reports, DevLog, Wiki, and verified deployment notifications. `gamexos-portal.yml` builds and validates the portal on portal changes and is also called following a newly published, verified Collection manager release. It does not publish or build any OS images, change the release lanes, or claim a physical-device boot. The YouTube video workflow produces download artifacts for manual publishing; automatic YouTube upload is not invoked by the Collection release workflow.
+
+
 ## Unreleased reporting changes
 
 - [OneOS app](https://github.com/akshaynexus/OneOS/commit/2f859b5b) streams verified private ZIP uploads.

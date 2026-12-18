@@ -137,9 +137,16 @@ jobs:
       contents: read
     with:
       release_tag: ${{ needs.publish.outputs.release_tag }}
-      publish: true
+      publish: false
+  portal:
+    needs: publish
+    if: ${{ needs.publish.outputs.published_new == 'true' }}
+    uses: ./.github/workflows/gamexos-portal.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    with:
+      announce: true
     secrets:
-      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
-      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
-      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}

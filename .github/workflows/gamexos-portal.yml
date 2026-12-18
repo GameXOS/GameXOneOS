@@ -1,0 +1,105 @@
+name: GameXOS Portal - Verify and deploy
+on:
+  push:
+    branches: [port/gamexos-dual-preview]
+    paths:
+      - 'gamexos-portal/**'
+      - '.github/workflows/gamexos-portal.yml'
+  workflow_dispatch:
+    inputs:
+      announce:
+        description: 'Announce the verified portal deployment to the existing GameXOS community'
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      announce:
+        type: boolean
+        default: true
+    secrets:
+      TELEGRAM_BOT_TOKEN:
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: gamexos-portal-pages
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build portal with fresh release data and verify published APK
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+        run: node gamexos-portal/scripts/build.mjs
+      - name: Validate portal, manifest and results
+        run: node gamexos-portal/scripts/test.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GameXOS-Portal
+          path: gamexos-portal/dist/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: gamexos-portal/dist/
+  deploy:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy GameXOS portal to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+  verify_public_and_announce:
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: GameXOS-Portal
+          path: gamexos-portal/dist
+      - name: Verify the deployed update manifest
+        env:
+          GAME_XOS_SITE_URL: ${{ needs.deploy.outputs.page_url }}
+        run: |
+          set -euo pipefail
+          test -n "$GAME_XOS_SITE_URL"
+          site="${GAME_XOS_SITE_URL%/}"
+          curl --proto '=https' -fLsS --retry 3 "$site/data/updates.json?commit=$GITHUB_SHA" -o "$RUNNER_TEMP/public-updates.json"
+          cmp gamexos-portal/dist/data/updates.json "$RUNNER_TEMP/public-updates.json"
+          curl --proto '=https' -fLsS --retry 3 "$site/" -o "$RUNNER_TEMP/public-index.html"
+          grep -Fq 'GameXOS' "$RUNNER_TEMP/public-index.html"
+          echo "Verified public GameXOS site and release manifest."
+      - name: Send one verified deployment notice
+        if: ${{ (github.event_name == 'push' || inputs.announce == true) && github.run_attempt == '1' }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          GAME_XOS_SITE_URL: ${{ needs.deploy.outputs.page_url }}
+        run: node gamexos-portal/scripts/announce.mjs

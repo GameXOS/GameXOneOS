@@ -1,0 +1,304 @@
+{
+  "generatedAt": "2026-12-18T06:09:44Z",
+  "repository": "GameXOS/OneiOS",
+  "latest": {
+    "tag": "gamexos-multi-preview-5",
+    "name": "GameXOS Collection — Preview 5",
+    "url": "https://github.com/GameXOS/OneiOS/releases/tag/gamexos-multi-preview-5",
+    "publishedAt": "2026-12-18T05:12:14Z",
+    "prerelease": true,
+    "assets": [
+      {
+        "name": "GameXOS-Manager-Dual-Preview.apk",
+        "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-multi-preview-5/GameXOS-Manager-Dual-Preview.apk",
+        "size": 108563854,
+        "digest": "sha256:2f09c3cfd55dd0743e3b6a7440082272578fb8446511cba1e9cb63c5b478cf80"
+      },
+      {
+        "name": "SHA256SUMS.sha256",
+        "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-multi-preview-5/SHA256SUMS.sha256",
+        "size": 99,
+        "digest": "sha256:f3fc0fad10d0a8767503911e0ba8d5a29739d655637f0b840b562393d06424c7"
+      }
+    ],
+    "notes": "Seven cards: Classic, Next, Pure (PixelOS), Ultra (OxygenOS 16), Vision (Nothing OS 5), Future (Android 18 preview), Galaxy (One UI 9.5 beta 2). Stock guest images and supported profiles retained; GameXOS UI apps staged where selected. SM-X110 Classic UI is ColorOS based, not LineageOS. No gesture APK. Experimental; physical device tests pending. Debug APK signatures may differ.",
+    "managerAsset": {
+      "name": "GameXOS-Manager-Dual-Preview.apk",
+      "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-multi-preview-5/GameXOS-Manager-Dual-Preview.apk",
+      "size": 108563854,
+      "digest": "sha256:2f09c3cfd55dd0743e3b6a7440082272578fb8446511cba1e9cb63c5b478cf80"
+    },
+    "checksumAsset": {
+      "name": "SHA256SUMS.sha256",
+      "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-multi-preview-5/SHA256SUMS.sha256",
+      "size": 99,
+      "digest": "sha256:f3fc0fad10d0a8767503911e0ba8d5a29739d655637f0b840b562393d06424c7"
+    }
+  },
+  "releases": [
+    {
+      "tag": "gamexos-multi-preview-5",
+      "name": "GameXOS Collection — Preview 5",
+      "url": "https://github.com/GameXOS/OneiOS/releases/tag/gamexos-multi-preview-5",
+      "publishedAt": "2026-12-18T05:12:14Z",
+      "prerelease": true,
+      "assets": [
+        {
+          "name": "GameXOS-Manager-Dual-Preview.apk",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-multi-preview-5/GameXOS-Manager-Dual-Preview.apk",
+          "size": 108563854,
+          "digest": "sha256:2f09c3cfd55dd0743e3b6a7440082272578fb8446511cba1e9cb63c5b478cf80"
+        },
+        {
+          "name": "SHA256SUMS.sha256",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-multi-preview-5/SHA256SUMS.sha256",
+          "size": 99,
+          "digest": "sha256:f3fc0fad10d0a8767503911e0ba8d5a29739d655637f0b840b562393d06424c7"
+        }
+      ],
+      "notes": "Seven cards: Classic, Next, Pure (PixelOS), Ultra (OxygenOS 16), Vision (Nothing OS 5), Future (Android 18 preview), Galaxy (One UI 9.5 beta 2). Stock guest images and supported profiles retained; GameXOS UI apps staged where selected. SM-X110 Classic UI is ColorOS based, not LineageOS. No gesture APK. Experimental; physical device tests pending. Debug APK signatures may differ."
+    },
+    {
+      "tag": "gamexos-dual-preview-2",
+      "name": "GameXOS Classic & Next — Dual Preview 2",
+      "url": "https://github.com/GameXOS/OneiOS/releases/tag/gamexos-dual-preview-2",
+      "publishedAt": "2026-12-17T19:33:56Z",
+      "prerelease": true,
+      "assets": [
+        {
+          "name": "GameXOS-Manager-Dual-Preview.apk",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-dual-preview-2/GameXOS-Manager-Dual-Preview.apk",
+          "size": 108140883,
+          "digest": "sha256:ef0119f707082124df1cf7d55c2f1afbb723ed36d90796e999f97fb3c93612c9"
+        },
+        {
+          "name": "SHA256SUMS.sha256",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-dual-preview-2/SHA256SUMS.sha256",
+          "size": 99,
+          "digest": "sha256:bfa4c6a5387ec34f4805a97d86d1b5147db89111b041604874cea8a01b350570"
+        }
+      ],
+      "notes": "Visible Classic and Next card labels, distinct Next artwork, Classic animation retained. SM-X110 tablet profile retained. No gesture APK. Experimental; physical device tests pending. Debug APK signatures may differ."
+    },
+    {
+      "tag": "gamexos-dual-preview-1",
+      "name": "GameXOS Classic & Next — Dual Preview 1",
+      "url": "https://github.com/GameXOS/OneiOS/releases/tag/gamexos-dual-preview-1",
+      "publishedAt": "2026-12-17T19:23:02Z",
+      "prerelease": true,
+      "assets": [
+        {
+          "name": "GameXOS-Manager-Dual-Preview.apk",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-dual-preview-1/GameXOS-Manager-Dual-Preview.apk",
+          "size": 108023307,
+          "digest": "sha256:1548c584ec4bcc4a30624177442c33a1ec726bfb1217e354e864d7a0a985f13f"
+        },
+        {
+          "name": "SHA256SUMS.sha256",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-dual-preview-1/SHA256SUMS.sha256",
+          "size": 99,
+          "digest": "sha256:664131ba1d1e02d09819b8246046463d834cbca5d525b6249f562e35114a799b"
+        }
+      ],
+      "notes": "The approved successful build 50135057600. Includes Classic and Next cards and SM-X110 tablet profile. No separate gesture APK. Guest images and physical-device navigation remain experimental. Debug signing may differ from earlier builds. Use only compatible profiles."
+    },
+    {
+      "tag": "gamexos-manager-4-navigation",
+      "name": "GameXOS Manager 4 · Navigation repair",
+      "url": "https://github.com/GameXOS/OneiOS/releases/tag/gamexos-manager-4-navigation",
+      "publishedAt": "2026-12-17T18:18:50Z",
+      "prerelease": true,
+      "assets": [
+        {
+          "name": "GameXOS-Manager-4-Navigation.apk",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-manager-4-navigation/GameXOS-Manager-4-Navigation.apk",
+          "size": 108023027,
+          "digest": "sha256:7bd151a6162468f4fbed97651478e47e18acc7fc9c4bf2291e94f6108982dac3"
+        },
+        {
+          "name": "GameXOS-Manager-4-Navigation.apk.sha256",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-manager-4-navigation/GameXOS-Manager-4-Navigation.apk.sha256",
+          "size": 99,
+          "digest": "sha256:3b08ac9c1769eae5d21154648717a18b58e5402b8191b27a76fc879d323381ce"
+        }
+      ],
+      "notes": "Matching System 4 manager. Animated GameXOS card retained. New image hash verified. In-place upgrade not tested; debug signature may differ. Physical navigation test pending."
+    },
+    {
+      "tag": "gamexos-system-a37-4",
+      "name": "GameXOS System 4 · Navigation repair candidate",
+      "url": "https://github.com/GameXOS/OneiOS/releases/tag/gamexos-system-a37-4",
+      "publishedAt": "2026-12-17T18:18:34Z",
+      "prerelease": true,
+      "assets": [
+        {
+          "name": "GameXOS-devices.json",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-system-a37-4/GameXOS-devices.json",
+          "size": 16290,
+          "digest": "sha256:e559c95a63628b9beb6da19013578ed3e0a7b5a52dc688acd670dc5831eb32b8"
+        },
+        {
+          "name": "gamexos-image.json",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-system-a37-4/gamexos-image.json",
+          "size": 481,
+          "digest": "sha256:b99dde97a96dbb01f9004c4639bbfde8c01db1cea535a557be852b8783781e31"
+        },
+        {
+          "name": "GameXOS-preview.img.gz",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-system-a37-4/GameXOS-preview.img.gz",
+          "size": 1175168509,
+          "digest": "sha256:fd644659ad27a7853bdc7b4c11fd369fcae7673addde6284ea61d5f2ccf4c6d9"
+        },
+        {
+          "name": "image-info.txt",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-system-a37-4/image-info.txt",
+          "size": 156,
+          "digest": "sha256:dff241c5a2cbf422776f58a79146fc04377d36e366c2410faebcdd0988b5750c"
+        },
+        {
+          "name": "navigation-fix.json",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-system-a37-4/navigation-fix.json",
+          "size": 258,
+          "digest": "sha256:cba72c585a2ee9c1bf5af15e1a743daa41ea810f8e95d67b27372d3c873105d1"
+        },
+        {
+          "name": "SHA256SUMS",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-system-a37-4/SHA256SUMS",
+          "size": 89,
+          "digest": "sha256:1da8bce8290635c31da126e0c89c2b9d8608705a2457fec694eb394d1c4ace87"
+        }
+      ],
+      "notes": "Restores availability of the stock Quickstep launcher by removing the GameXOS 3 disable override. ZFL retained. Guest image only; do not flash. Requires matching manager. Navigation and boot on physical hardware not yet verified."
+    },
+    {
+      "tag": "gamexos-manager-3-card",
+      "name": "GameXOS Manager 3 · Animated Card",
+      "url": "https://github.com/GameXOS/OneiOS/releases/tag/gamexos-manager-3-card",
+      "publishedAt": "2026-12-17T16:15:44Z",
+      "prerelease": true,
+      "assets": [
+        {
+          "name": "GameXOS-Manager-3-Card.apk",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-manager-3-card/GameXOS-Manager-3-Card.apk",
+          "size": 108023031,
+          "digest": "sha256:2d8e0835f838759acb23ba17d0860bf640fcc2ac9007e643afb108ef75c364cb"
+        },
+        {
+          "name": "GameXOS-Manager-3-Card.apk.sha256",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-manager-3-card/GameXOS-Manager-3-Card.apk.sha256",
+          "size": 93,
+          "digest": "sha256:02b31f11be813bf75cc16de97396ee9ad1479d5611247b6816d8ac143d5ccea0"
+        }
+      ],
+      "notes": "APK-only UI update. Single GameXOS card, supplied animation. Uses the unchanged System 3 image. No new system image. Unsupported profiles remain blocked; hardware test not performed. Debug signature may differ."
+    },
+    {
+      "tag": "gamexos-manager-3",
+      "name": "GameXOS Manager 3 • Experimental",
+      "url": "https://github.com/GameXOS/OneiOS/releases/tag/gamexos-manager-3",
+      "publishedAt": "2026-12-17T15:49:09Z",
+      "prerelease": true,
+      "assets": [
+        {
+          "name": "OneOS-GameXOS-A37-preview.apk",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-manager-3/OneOS-GameXOS-A37-preview.apk",
+          "size": 107916740,
+          "digest": "sha256:489e171996c0ace84af2f5d760940f6ef99521b7458e8a18c15348a1fdef5ff5"
+        },
+        {
+          "name": "OneOS-GameXOS-A37-preview.apk.sha256",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-manager-3/OneOS-GameXOS-A37-preview.apk.sha256",
+          "size": 96,
+          "digest": "sha256:6ed27051c717a6e8e2a9eb191cc84f664b6d66381876205310591856df1f816c"
+        }
+      ],
+      "notes": "Manager APK for GameXOS System 3 only. Debug signing may differ. Not tested on hardware."
+    },
+    {
+      "tag": "gamexos-system-a37-3",
+      "name": "GameXOS System 3 • Experimental",
+      "url": "https://github.com/GameXOS/OneiOS/releases/tag/gamexos-system-a37-3",
+      "publishedAt": "2026-12-17T15:49:01Z",
+      "prerelease": true,
+      "assets": [
+        {
+          "name": "GameXOS-devices.json",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-system-a37-3/GameXOS-devices.json",
+          "size": 16290,
+          "digest": "sha256:e559c95a63628b9beb6da19013578ed3e0a7b5a52dc688acd670dc5831eb32b8"
+        },
+        {
+          "name": "gamexos-image.json",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-system-a37-3/gamexos-image.json",
+          "size": 481,
+          "digest": "sha256:5df50041f6111d9b2817552abb8bd3d0dcda3dc2b4a58713c193833eae1c00f3"
+        },
+        {
+          "name": "GameXOS-preview.img.gz",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-system-a37-3/GameXOS-preview.img.gz",
+          "size": 1175168423,
+          "digest": "sha256:741ff8f20d5e10632f86ab029107668f10aa1b2ffe063b9b4e16196f981432b6"
+        },
+        {
+          "name": "image-info.txt",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-system-a37-3/image-info.txt",
+          "size": 156,
+          "digest": "sha256:baefb309a129797da71c45d6893c8b7bd06646c88ba803316e2c74c72efedb46"
+        },
+        {
+          "name": "SHA256SUMS",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-system-a37-3/SHA256SUMS",
+          "size": 89,
+          "digest": "sha256:0b7401c23db1cd2d079cb304fc4a6a27e778d7ba7ac5f129b52677188ef364b2"
+        }
+      ],
+      "notes": "System image only. Requires the matching Experimental manager. 75 guest-image profiles, 19 UI-only profiles, no hardware boot verification. Never flash this file. Based on the OneOS preview 1 guest. See the device JSON and island/README.md."
+    },
+    {
+      "tag": "gamexos-a37-preview-1",
+      "name": "GameXOS A37 preview 1",
+      "url": "https://github.com/GameXOS/OneiOS/releases/tag/gamexos-a37-preview-1",
+      "publishedAt": "2026-12-17T14:20:50Z",
+      "prerelease": true,
+      "assets": [
+        {
+          "name": "gamexos-image.json",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-a37-preview-1/gamexos-image.json",
+          "size": 482,
+          "digest": "sha256:99150082618d892fef8ae0a134b49c44ee08e362cd9e723c232e87bbb073e4f6"
+        },
+        {
+          "name": "GameXOS-preview.img.gz",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-a37-preview-1/GameXOS-preview.img.gz",
+          "size": 1080216651,
+          "digest": "sha256:8964ac181e9d249822a7c11e706d5a7865b56470d6be6244d154edbc6f05d43b"
+        },
+        {
+          "name": "image-info.txt",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-a37-preview-1/image-info.txt",
+          "size": 279,
+          "digest": "sha256:727192732d2647df01d7a49d25d954d44601ef6f0e3690902ad6747956ba4ce0"
+        },
+        {
+          "name": "OneOS-GameXOS-A37-preview.apk",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-a37-preview-1/OneOS-GameXOS-A37-preview.apk",
+          "size": 83045903,
+          "digest": "sha256:301f65a001076b98376e303e6c82b0c79119ba086f55d38d53527eea2b4dbcd6"
+        },
+        {
+          "name": "OneOS-GameXOS-A37-preview.apk.sha256",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-a37-preview-1/OneOS-GameXOS-A37-preview.apk.sha256",
+          "size": 96,
+          "digest": "sha256:803577e5ceb38449b68c95e167dc918c48b20858ca5358be0599c97a8007cf7f"
+        },
+        {
+          "name": "SHA256SUMS",
+          "url": "https://github.com/GameXOS/OneiOS/releases/download/gamexos-a37-preview-1/SHA256SUMS",
+          "size": 89,
+          "digest": "sha256:b8bf40ee679086431ba62c275eb107d3288b05f4290f85c9b2bfc4d1998faf71"
+        }
+      ],
+      "notes": "Experimental OneOS fork test APK with an Android 17 LineageOS-based preview image. Exact image pins; upstream A37 profile and Lineage package set. Not boot-tested on A37. Ten companion APKs only; ZFL, Settings 0.6 and custom boot animation are not included. Not a native flashable ROM. Upstream: fahadalijaved/OneOS and LineageOS."
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "cards": [
+    {
+      "name": "Classic",
+      "base": "LineageOS / System 4",
+      "summary": "System 4 guest for matching profiles. The Tab A9 Wi-Fi Classic UI edition uses ColorOS, not a native LineageOS port.",
+      "accent": "#70a9f9"
+    },
+    {
+      "name": "Next",
+      "base": "ColorOS 17 / Pad 4",
+      "summary": "Original upstream ColorOS phone or Pad 4 guest, selected according to the matching device profile.",
+      "accent": "#bc9eff"
+    },
+    {
+      "name": "Pure",
+      "base": "PixelOS 17",
+      "summary": "Stock upstream PixelOS 17 onyx profile. Existing compatibility and package checks stay in place.",
+      "accent": "#80dfc1"
+    },
+    {
+      "name": "Ultra",
+      "base": "OxygenOS 16",
+      "summary": "Upstream cph2745 guest selection for matching supported profiles; no separate firmware rebuild.",
+      "accent": "#fdbd85"
+    },
+    {
+      "name": "Vision",
+      "base": "Nothing OS 5",
+      "summary": "Uses the matching upstream Asteroids or Metroid profile. Hardware validation is still pending.",
+      "accent": "#f7b6da"
+    },
+    {
+      "name": "Future",
+      "base": "Android 18 preview",
+      "summary": "Uses an existing Pixel 18 or GSI profile, as appropriate. Experimental, not a stable Android upgrade.",
+      "accent": "#93dcff"
+    },
+    {
+      "name": "Galaxy",
+      "base": "One UI 9.5 beta 2",
+      "summary": "Uses the existing upstream oneui95-s948b guest. Original launcher, SystemUI, setup wizard and boot animation are retained.",
+      "accent": "#edce79"
+    }
+  ],
+  "devices": [
+    {
+      "name": "Galaxy A37 5G",
+      "model": "A37",
+      "status": "Experimental",
+      "notes": "Experimental upstream profiles are present. A successful APK build does not establish a working physical boot. Check the manager's profile selection."
+    },
+    {
+      "name": "Galaxy Tab A9 Wi-Fi",
+      "model": "SM-X110 / gta9wifi",
+      "status": "Experimental",
+      "notes": "Next selects upstream Pad 4. Classic UI Edition uses a ColorOS 17 phone guest; the actual LineageOS image is unsupported for this tablet."
+    },
+    {
+      "name": "Other listed upstream devices",
+      "model": "Profile-dependent",
+      "status": "Experimental",
+      "notes": "Availability depends on the exact matching upstream device identity, package set and image checks. The collection does not imply general compatibility."
+    }
+  ],
+  "devlog": [
+    {
+      "title": "Collection Preview 5: Galaxy joins the lineup",
+      "date": "2026-12-18",
+      "summary": "Seven system cards are now available where supported. Galaxy uses the existing One UI 9.5 beta 2 profile. Physical navigation and boot remain unverified.",
+      "url": "https://github.com/GameXOS/OneiOS/releases/tag/gamexos-multi-preview-5"
+    },
+    {
+      "title": "Dual Preview 2: Classic and Next artwork",
+      "date": "2026-12-17",
+      "summary": "Both cards have visible labels and different artwork; the tablet profile and compatibility gates are retained.",
+      "url": "https://github.com/GameXOS/OneiOS/releases/tag/gamexos-dual-preview-2"
+    },
+    {
+      "title": "System 4: Navigation repair candidate",
+      "date": "2026-12-17",
+      "summary": "Removed a disable override affecting the stock Quickstep launcher. The candidate is not a proven fix on real hardware.",
+      "url": "https://github.com/GameXOS/OneiOS/releases/tag/gamexos-system-a37-4"
+    },
+    {
+      "title": "Manager 3: Animated card",
+      "date": "2026-12-17",
+      "summary": "APK-only interface update; existing System 3 image remained unchanged. Experimental.",
+      "url": "https://github.com/GameXOS/OneiOS/releases/tag/gamexos-manager-3-card"
+    }
+  ],
+  "wiki": [
+    {
+      "title": "GameXOS Collection",
+      "summary": "How the seven cards relate to guest operating systems.",
+      "body": "GameXOS Collection is an experimental manager concept built around existing upstream OneOS guest images and supported profiles. The manager can stage optional GameXOS interface apps where selected. It is not seven newly compiled, independent firmware images."
+    },
+    {
+      "title": "Device compatibility",
+      "summary": "Exact profiles matter.",
+      "body": "A card is available only when the upstream profile and package set match the device. A missing profile is unsupported; the portal does not bypass the checks. The A37 and SM-X110 profiles are experimental. Physical boot and navigation are not validated merely because a software check passed."
+    },
+    {
+      "title": "Downloads and updates",
+      "summary": "Use the release APK and published checksum.",
+      "body": "The Update Center references the public GitHub Releases and distinguishes the latest manager from system-image-only releases. Debug signatures may differ between releases, and in-place upgrade has not been validated. Check the matching device profile and release notes before using any preview. The guest IMG.GZ is not a directly flashable phone ROM."
+    },
+    {
+      "title": "Verification",
+      "summary": "What our Test Lab can and cannot prove.",
+      "body": "The online portal build retrieves the release metadata, downloads the selected manager APK and checksum, compares SHA-256, and checks the APK archive. Signature verification is performed only when Android build-tools are available. These tests validate software artifacts, not a device boot or all hardware features."
+    },
+    {
+      "title": "Native navigation and animation",
+      "summary": "What stays with upstream OneOS.",
+      "body": "Preview 5 preserves the original guest navigation, launcher, setup wizard and boot animation where described by the release notes. Animated manager cards are a separate visual feature. No additional gesture APK is built or staged."
+    },
+    {
+      "title": "Reporting issues",
+      "summary": "Help reproduce an issue without exposing private information.",
+      "body": "Review the issue draft before submitting it on GitHub. Include the exact device model, selected card, manager release and a concise expected and observed result. Reproduce only if safe, and remove tokens, account identifiers, personal details and other private material from any logs."
+    },
+    {
+      "title": "GameXIOS",
+      "summary": "Separate upcoming project.",
+      "body": "GameXIOS is an announced upcoming project, not part of the verified GameXOS Preview 5 APK. No download, release date, or tested device capability is claimed here."
+    }
+  ]
+}

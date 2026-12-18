@@ -1,0 +1,37 @@
+{
+  "checkedAt": null,
+  "sourceRun": null,
+  "checks": [
+    {
+      "name": "Release metadata",
+      "status": "not-tested",
+      "detail": "Snapshot from published GitHub Releases; no live checks in offline mode."
+    },
+    {
+      "name": "APK download",
+      "status": "not-tested",
+      "detail": "Full download is performed only by the online build."
+    },
+    {
+      "name": "SHA-256 checksum",
+      "status": "not-tested",
+      "detail": "The checksum has not been recalculated in this offline build."
+    },
+    {
+      "name": "APK archive",
+      "status": "not-tested",
+      "detail": "APK contents have not been examined in this offline build."
+    },
+    {
+      "name": "APK signature",
+      "status": "not-tested",
+      "detail": "Signature verification requires Android build-tools."
+    },
+    {
+      "name": "Physical device boot/navigation",
+      "status": "not-tested",
+      "detail": "Physical hardware validation remains pending; no device or emulator was booted."
+    }
+  ],
+  "hardware": "not-tested"
+}

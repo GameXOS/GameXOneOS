@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0c1418">
+  <meta name="description" content="The GameXOS release portal. Browse experimental system cards, device notes, verified release assets, test results and project documentation.">
+  <title>GameXOS — Release Center</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#overview" aria-label="GameXOS home"><span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span><span>GameXOS<span class="brand-sub">Release center</span></span></a>
+      <button class="menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="site-nav"><span></span><span></span><span></span><span class="sr-only">Navigation menu</span></button>
+      <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+        <a href="#systems">Systems</a>
+        <a href="#updates">Updates</a>
+        <a href="#test-lab">Test lab</a>
+        <a href="#devlog">DevLog</a>
+        <a href="#wiki">Wiki</a>
+        <a href="#report">Report issue</a>
+      </nav>
+      <a class="github-link" href="https://github.com/GameXOS/OneiOS" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero shell" id="overview" aria-labelledby="hero-title">
+      <div class="hero-content">
+        <div class="hero-eyebrow"><span class="status-dot"></span> INDEPENDENT DEVELOPMENT PROJECT</div>
+        <h1 id="hero-title">Explore the collection.<br><span>Find your next system.</span></h1>
+        <p class="hero-description">One home for GameXOS releases, compatible guest images, device notes and the evidence behind each experimental build.</p>
+        <div class="hero-actions">
+          <a class="button primary" id="hero-download" href="#updates">Browse downloads <span aria-hidden="true">↓</span></a>
+          <a class="button secondary" href="#systems">Explore systems <span aria-hidden="true">→</span></a>
+        </div>
+        <p class="hero-note">Experimental builds are not a guarantee of hardware compatibility.</p>
+      </div>
+
+      <div class="hero-visual" aria-label="Illustration of the GameXOS Collection.">
+        <div class="orb orb-outer"></div>
+        <div class="orb orb-inner"></div>
+        <div class="layer-plate plate-back"></div><div class="layer-plate plate-mid"></div><div class="layer-plate plate-front"></div>
+        <div class="hero-logotype" aria-hidden="true"><span class="emblem"><i></i><i></i><i></i></span><b>GameXOS</b><span>COLLECTION</span></div>
+        <div class="visual-label">
+          <div><span class="visual-label-kicker">LATEST RELEASE</span><strong id="visual-release">Checking release data…</strong></div>
+          <span class="visual-status" id="visual-status">—</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="shell project-strip">
+      <div class="strip-item">
+        <div><strong>GameXOS</strong><p>Android guest image collection and manager.</p></div>
+      </div>
+      <div class="strip-item">
+        <div><strong>GameXIOS <span class="tiny-label">In development</span></strong><p>Separate iOS-oriented project. No public release is promised here.</p></div>
+      </div>
+      <a class="strip-community" href="https://t.me/gamexoschat" target="_blank" rel="noopener noreferrer">
+        <span>COMMUNITY</span><strong>Join GameXOS <span aria-hidden="true">↗</span></strong>
+      </a>
+    </div>
+
+    <section id="systems" class="section shell" aria-labelledby="systems-title">
+      <div class="section-header"><div><h2 id="systems-title">Choose a system.</h2><p>Explore the available collection entries and their upstream base.</p></div><span class="count" id="card-count" aria-live="polite">Loading…</span></div>
+      <div class="toolbar"><label class="search-field"><span class="search-icon" aria-hidden="true"></span><span class="sr-only">Search system catalog</span><input id="card-search" type="search" placeholder="Search systems or base image…" autocomplete="off"></label><span class="catalog-hint">Compatibility is device-specific</span></div>
+      <div class="card-grid" id="cards" aria-live="polite"><p class="loading-message">Loading system catalog…</p></div>
+      <div class="note-box"><span class="note-mark" aria-hidden="true">!</span><p><strong>Before you choose:</strong> Cards select an existing compatible guest image. They are not seven separately rebuilt firmware images, and availability depends on the actual device profile.</p></div>
+      <div class="subheader"><div><h3>Device profiles</h3><p>Known profile notes are not proof of a physical boot.</p></div><label class="search-field compact-search"><span class="search-icon" aria-hidden="true"></span><span class="sr-only">Search devices</span><input id="device-search" type="search" placeholder="Search model…" autocomplete="off"></label></div>
+      <div class="device-list" id="devices" aria-live="polite"><p class="loading-message">Loading device notes…</p></div>
+    </section>
+
+    <section id="updates" class="section section-ruled shell" aria-labelledby="updates-title">
+      <div class="section-header"><div><h2 id="updates-title">Update center.</h2><p>Published releases and their exact download assets.</p></div><a class="text-link" href="https://github.com/GameXOS/OneiOS/releases" target="_blank" rel="noopener noreferrer">All GitHub releases <span aria-hidden="true">↗</span></a></div>
+      <div class="updates-layout">
+        <div class="featured-release" id="latest-release" aria-live="polite"><p class="loading-message">Checking the release feed…</p></div>
+        <aside class="update-sidebar">
+          <h3>Release policy</h3>
+          <p>Only published GitHub assets are linked. A successful build does not automatically prove installation or boot on a device.</p>
+          <a class="text-link" href="#test-lab">See verification evidence <span aria-hidden="true">→</span></a>
+          <div class="sidebar-rule"></div>
+          <h3>Release notifications</h3>
+          <p>Follow the project community for development and release announcements.</p>
+          <a class="button secondary full-width" href="https://t.me/gamexoschat" target="_blank" rel="noopener noreferrer">Telegram community <span aria-hidden="true">↗</span></a>
+          <p class="snapshot-label" id="release-snapshot">Feed snapshot: loading…</p>
+        </aside>
+      </div>
+      <div class="subheader"><h3>Release history</h3></div>
+      <div class="history-list" id="release-history"><p class="loading-message">Loading release history…</p></div>
+    </section>
+
+    <section id="test-lab" class="section section-ruled shell" aria-labelledby="test-title">
+      <div class="section-header"><div><h2 id="test-title">Test lab.</h2><p>Build and artifact evidence, separate from physical device validation.</p></div><a class="text-link" href="https://github.com/GameXOS/OneiOS/actions" target="_blank" rel="noopener noreferrer">GitHub Actions <span aria-hidden="true">↗</span></a></div>
+      <div class="test-summary">
+        <div class="test-metric"><span class="metric-value" id="pass-count">—</span><span>Passed checks</span></div>
+        <div class="test-metric"><span class="metric-value" id="check-count">—</span><span>Recorded checks</span></div>
+        <div class="test-metric hardware"><span id="hardware-status" class="metric-value">Unverified</span><span>Physical device boot</span></div>
+      </div>
+      <div id="test-list" class="test-list" aria-live="polite"><p class="loading-message">Loading test evidence…</p></div>
+      <div class="test-footer"><span id="test-snapshot">Report timestamp: loading…</span><a id="test-run-link" class="text-link" href="https://github.com/GameXOS/OneiOS/actions" target="_blank" rel="noopener noreferrer">View source runs <span aria-hidden="true">↗</span></a></div>
+    </section>
+
+    <section id="devlog" class="section section-ruled shell" aria-labelledby="devlog-title">
+      <div class="section-header"><div><h2 id="devlog-title">DevLog.</h2><p>Follow the collection's development and published milestones.</p></div><a class="text-link" href="https://www.youtube.com/@GameXOS" target="_blank" rel="noopener noreferrer">Watch @GameXOS <span aria-hidden="true">↗</span></a></div>
+      <div id="devlog-list" class="devlog-list" aria-live="polite"><p class="loading-message">Loading development log…</p></div>
+      <div class="video-banner"><span class="play-mark" aria-hidden="true">▶</span><div><h3>GameXOS videos and Shorts</h3><p>Official project channel. Development explainers do not substitute for physical-device test recordings.</p></div><a class="button secondary" href="https://www.youtube.com/@GameXOS" target="_blank" rel="noopener noreferrer">Visit YouTube <span aria-hidden="true">↗</span></a></div>
+    </section>
+
+    <section id="wiki" class="section section-ruled shell" aria-labelledby="wiki-title">
+      <div class="section-header"><div><h2 id="wiki-title">Wiki.</h2><p>Read the basics before downloading an experimental manager.</p></div><a class="text-link" href="https://github.com/GameXOS/OneiOS/tree/port/gamexos-dual-preview/gamexos-dual" target="_blank" rel="noopener noreferrer">Project source notes <span aria-hidden="true">↗</span></a></div>
+      <div id="wiki-list" class="wiki-list"><p class="loading-message">Loading documentation…</p></div>
+    </section>
+
+    <section id="report" class="section section-ruled shell" aria-labelledby="report-title">
+      <div class="section-header"><div><h2 id="report-title">Report an issue.</h2><p>Prepare a reproducible report for the project issue tracker.</p></div><a class="text-link" href="https://github.com/GameXOS/OneiOS/issues" target="_blank" rel="noopener noreferrer">Existing issues <span aria-hidden="true">↗</span></a></div>
+      <div class="report-layout">
+        <form id="bug-form" class="bug-form">
+          <div class="form-row">
+            <label>Device model <input name="device" required maxlength="120" placeholder="e.g., SM-X110" autocomplete="off"></label>
+            <label>Release or build <input name="release" required maxlength="160" placeholder="e.g., gamexos-multi-preview-5" autocomplete="off"></label>
+          </div>
+          <label>Issue title <input name="title" required maxlength="160" placeholder="Brief description of the problem" autocomplete="off"></label>
+          <label>Steps to reproduce <textarea name="steps" required maxlength="1500" rows="4" placeholder="1. …&#10;2. …&#10;3. …"></textarea></label>
+          <div class="form-row">
+            <label>Expected result <textarea name="expected" required maxlength="750" rows="3" placeholder="What should happen?"></textarea></label>
+            <label>Actual result <textarea name="actual" required maxlength="750" rows="3" placeholder="What happened?"></textarea></label>
+          </div>
+          <label>Redacted error log (optional) <textarea name="logs" maxlength="1000" rows="3" placeholder="Only relevant, non-personal snippets."></textarea></label>
+          <p class="form-notice">This form works locally in your browser. Do not enter email addresses, account details, tokens, serial numbers, or other personal information.</p>
+          <button class="button primary" type="submit">Prepare draft <span aria-hidden="true">→</span></button>
+          <p class="form-error" id="form-error" role="alert" hidden></p>
+        </form>
+        <aside class="report-guide">
+          <h3>Make it reproducible.</h3>
+          <ol><li>Include the exact device model and release tag.</li><li>Describe the actions and actual result.</li><li>Only include relevant redacted errors.</li><li>Review before opening GitHub.</li></ol>
+          <div class="note-box report-note"><span class="note-mark" aria-hidden="true">!</span><p><strong>Public tracker</strong><br>Your issue becomes public only when you choose to submit it on GitHub.</p></div>
+          <div id="draft-panel" class="draft-panel" hidden>
+            <h3>Review your draft</h3>
+            <pre id="draft-preview" tabindex="0"></pre>
+            <label class="consent"><input type="checkbox" id="draft-consent"> <span>I reviewed the draft and removed private information.</span></label>
+            <button type="button" id="copy-draft" class="button secondary full-width">Copy issue text</button>
+            <button type="button" id="open-draft" class="button primary full-width" disabled>Open GitHub draft <span aria-hidden="true">↗</span></button>
+            <p id="draft-feedback" class="draft-feedback" role="status"></p>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <div><a class="brand" href="#overview"><span class="brand-symbol" aria-hidden="true"><i></i><i></i><i></i></span><span>GameXOS<span class="brand-sub">Independent project</span></span></a><p>Experimental development builds. Upstream projects and marks belong to their respective owners.</p></div>
+      <nav aria-label="Community links"><a href="https://github.com/GameXOS/OneiOS" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://t.me/gamexoschat" target="_blank" rel="noopener noreferrer">Telegram ↗</a><a href="https://www.youtube.com/@GameXOS" target="_blank" rel="noopener noreferrer">YouTube ↗</a><a href="#overview">Back to top ↑</a></nav>
+    </div>
+  </footer>
+</body>
+</html>
