@@ -91,3 +91,15 @@ jobs:
             --notes "Development APK with the SM-X610-aware GameXOS PC candidate details card. This build detects the current display metrics and shows candidate evidence links. It does not flash, install or boot the unvalidated system image. The complete candidate binary is not included; redistribution permission for the mirrored base is not confirmed." \
             out/OneOS-PC-Manager-Development.apk out/SHA256SUMS.sha256
 
+
+  portal:
+    needs: apk
+    uses: ./.github/workflows/gamexos-portal.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    with:
+      announce: true
+    secrets:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
