@@ -45,7 +45,7 @@
       "Windows 11",
       "Tiny11"
     ],
-    "status": "Unsupported",
+    "status": "Development",
     "installation": false,
     "uefi": null,
     "acpi": null,

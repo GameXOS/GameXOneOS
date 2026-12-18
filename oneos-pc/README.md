@@ -4,7 +4,7 @@ Development snapshot 0.1. No installation, dual boot, OS image, Android kernel, 
 
 ## Board matrix
 
-The copies in profiles/ preserve the Android registry and pinned upstream systems. The model column contains upstream model prefixes. The diagnostic probe accepts only exact strings. A suffix, changed SoC identifier or unrecognized variant must be reviewed independently. Missing fields indicate no evidence. The development pilot is SM-X110. Unsupported means the required platform components are unavailable in this project.
+The copies in profiles/ preserve the Android registry and pinned upstream systems. The model column contains upstream model prefixes. The diagnostic probe accepts only exact strings. A suffix, changed SoC identifier or unrecognized variant must be reviewed independently. Missing fields indicate no evidence. The development pilots are SM-X110 and SM-X610. Unsupported means the required platform components are unavailable in this project.
 
 |Model|Device|SoC|Windows status|UEFI / ACPI|Storage / USB / display / touch / Wi-Fi / power|Physical boot|
 |---|---|---|---|---|---|---|
@@ -16,7 +16,7 @@ The copies in profiles/ preserve the Android registry and pinned upstream system
 |SM-X516|gts9fe|s5e8835|Unsupported|Unavailable|No validated drivers|Untested|
 |SM-X520|gts10fewifi|s5e8855|Unsupported|Unavailable|No validated drivers|Untested|
 |SM-X526|gts10fe|s5e8855|Unsupported|Unavailable|No validated drivers|Untested|
-|SM-X610|gts9fepwifi|s5e8835|Unsupported|Unavailable|No validated drivers|Untested|
+|SM-X610|gts9fepwifi|s5e8835|Development|Unavailable|No validated drivers|Untested|
 |SM-X620|gts10fepwifi|s5e8855|Unsupported|Unavailable|No validated drivers|Untested|
 |SM-X710|gts9wifi|SM8550|Unsupported|Unavailable|No validated drivers|Untested|
 |SM-X730|gts11wifi|MT6991|Unsupported|Unavailable|No validated drivers|Untested|

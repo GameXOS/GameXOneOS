@@ -12,7 +12,7 @@ def profiles():
         a,w=item['android'],item['windows']
         if (a not in src['profiles'] or item['source']!=src['upstream'] or p.stem!=a['model']
             or w['model']!=a['model'] or w['arch']!='ARM64' or w['installation'] is not False
-            or w['status']!=('Development' if p.stem=='SM-X110' else 'Unsupported')
+            or w['status']!=('Development' if p.stem in ('SM-X110','SM-X610') else 'Unsupported')
             or a['id'] in rows):raise ValueError('profile mismatch '+str(p))
         rows[a['id']]=item
     if len(rows)!=len(src['profiles']) or len(rows)!=16:raise ValueError('registry drift')
