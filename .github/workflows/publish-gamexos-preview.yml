@@ -61,9 +61,4 @@ jobs:
           tag="gamexos-dual-preview-${GITHUB_RUN_NUMBER}"
           mapfile -t assets < <(find release-assets/candidate release-assets/apk -type f -print | sort)
           test "${#assets[@]}" -ge 3
-          gh release create "$tag" "${assets[@]}" \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "GameXOS Dual Preview — Candidate + OneOS Manager" \
-            --prerelease --latest=false \
-            --target "$GITHUB_SHA" \
-            --notes "Candidate from Actions run ${{ inputs.candidate_run_id }} (GameXOS-PC-System-Candidate). APK and checksum from Actions run ${{ inputs.apk_run_id }} (OneOS-PC-Manager-Development). Experimental preview; verify compatibility and checksums before use."
+          gh release create "$tag" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --title "GameXOS Dual Preview — Candidate + OneOS Manager" --prerelease --latest=false --target "$GITHUB_SHA" --notes "Candidate binary sourced only from Actions run 50321559346 (GameXOS-PC-System-Candidate). OneOS PC Manager APK and checksum sourced only from Actions run 50365521839 (OneOS-PC-Manager-Development). Experimental preview; verify compatibility and checksums before use."
