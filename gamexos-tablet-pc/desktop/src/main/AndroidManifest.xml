@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.gamexos.desktop" android:versionCode="1" android:versionName="0.1-preview">
+    package="com.gamexos.desktop" android:versionCode="2" android:versionName="0.2-preview">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />
-    <!-- All visibility is limited to launchable apps. No QUERY_ALL_PACKAGES or permissions. -->
+    <!-- Scoped visibility for launcher activities and existing OEM package evidence only. -->
     <queries>
         <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
         <package android:name="com.gamexos.devicetools"/>
+        <package android:name="com.sec.android.app.launcher"/>
+        <package android:name="com.sec.android.app.desktoplauncher"/>
+        <package android:name="com.sec.android.desktopmode.uiservice"/>
     </queries>
     <application android:label="GameXOS PC" android:icon="@drawable/gx_launcher_icon"
         android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false"

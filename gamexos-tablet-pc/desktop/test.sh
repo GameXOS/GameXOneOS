@@ -8,7 +8,7 @@ if command -v javac >/dev/null; then
 else
   compiler=(java -m jdk.compiler/com.sun.tools.javac.Main)
 fi
-"${compiler[@]}" -encoding UTF-8 -d "$work" "$here/src/main/java/com/gamexos/desktop/DesktopPolicy.java" "$here/tests/DesktopPolicyTest.java"
+"${compiler[@]}" -encoding UTF-8 -d "$work" "$here/src/main/java/com/gamexos/desktop/DesktopPolicy.java" "$here/src/main/java/com/gamexos/desktop/NativeDesktopPolicy.java" "$here/tests/DesktopPolicyTest.java"
 java -cp "$work" com.gamexos.desktop.DesktopPolicyTest
 bash -n "$here/build.sh"
 echo "PASS: SDK-only build script syntax."

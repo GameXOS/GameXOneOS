@@ -98,6 +98,12 @@ async function testData() {
   assert.equal(releaseAsset({repository:REPO,releases:[tablet]},'pc').asset.name,name);
   assert.equal(releaseAsset({repository:REPO,releases:[{...tablet,assets:[tablet.assets[0]]}]},'pc'),null);
   assert.equal(releaseAsset({repository:REPO,releases:[{...tablet,assets:[{...tablet.assets[0],url:'https://evil.invalid/app.apk'},tablet.assets[1]]}]},'pc'),null);
+  const v2tag='gamexos-tablet-pc-preview-2', layer='GameXOS-PC-Android-Product-Layer.zip';
+  const newer={tag:v2tag,prerelease:true,url:'https://github.com/'+REPO+'/releases/tag/'+v2tag,assets:[{name,url:assetUrl(v2tag,name),size:10},{name:sum,url:assetUrl(v2tag,sum),size:10},{name:layer,url:assetUrl(v2tag,layer),size:10}]};
+  assert.equal(releaseAsset({repository:REPO,releases:[tablet,newer]},'pc').release.tag,v2tag);
+  assert.equal(releaseAsset({repository:REPO,releases:[tablet,{...newer,assets:[newer.assets[0]]}]},'pc').release.tag,tag);
+  assert.equal(releaseAsset({repository:REPO,releases:[tablet,newer]},'layer').asset.name,layer);
+  assert.equal(releaseAsset({repository:REPO,releases:[tablet]},'layer'),null);
   const boot='GameXOS-PC-bootanimation.zip';
   assert.equal(releaseAsset({repository:REPO,releases:[tablet]},'boot'),null);
   assert.equal(releaseAsset({repository:REPO,releases:[{...tablet,assets:[...tablet.assets,{name:boot,url:assetUrl(tag,boot),size:100}]}]},'boot').asset.name,boot);

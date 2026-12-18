@@ -90,18 +90,18 @@ async function main() {
   const site = safeSiteUrl(process.env.GAME_XOS_SITE_URL);
   const data = await readJson('updates.json');
   const release = releaseFrom(data);
-  const tabletTag = 'gamexos-tablet-pc-preview-1';
+  const tabletTag = 'gamexos-tablet-pc-preview-2';
   const tabletUrl = 'https://github.com/' + REPOSITORY + '/releases/tag/' + tabletTag;
-  const requiredAssets = ['GameXOS-PC-Desktop.apk','GameXOS-Device-Tools.apk','GameXOS-PC-bootanimation.zip','SHA256SUMS.sha256'];
+  const requiredAssets = ['GameXOS-PC-Desktop.apk','GameXOS-Device-Tools.apk','GameXOS-PC-bootanimation.zip','GameXOS-PC-Android-Product-Layer.zip','SHA256SUMS.sha256'];
   const tablet = data.releases?.find(r => r.tag === tabletTag && r.url === tabletUrl && r.prerelease === true && requiredAssets.every(name => r.assets?.some(a => a.name === name && a.url === 'https://github.com/' + REPOSITORY + '/releases/download/' + tabletTag + '/' + name && Number.isSafeInteger(a.size) && a.size > 0)));
   const verified = validateEvidence(await readJson('test-report.json'), dryRun);
   const commit = 'https://github.com/' + repository + '/commit/' + sha;
   const status = verified ? 'APK archive and published checksum verified.' :
     'Offline preview only; release verification not performed.';
   const message = tablet ? [
-    'GameXOS PC — Tablet Desktop Preview 1',
+    'GameXOS PC — Tablet Desktop Preview 2',
     '',
-    'The original tablet desktop launcher, Device Lab and GameX Engine APKs, and Aurora Array bootanimation artwork are published. GameX Store, Cloud and Status are in the portal.',
+    'The icon-oriented desktop, movable Notes/Display windows, installed Samsung Home handoff, Device Tools, Aurora Array and optional Android source-product layer are published. Not a complete OS image.',
     '16 exact OneOS Galaxy Tab candidates including A9 Wi-Fi and cellular; all remain experimental. Original ColorOS apps are preserved. Native DeX and physical boot/animation playback are not verified.',
     'Downloads and published checksums: ' + tabletUrl,
     'Source: ' + commit,

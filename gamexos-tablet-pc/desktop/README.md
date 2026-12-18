@@ -1,4 +1,4 @@
-# GameXOS PC — tablet desktop shell (preview 1)
+# GameXOS PC — tablet desktop shell (preview 2)
 
 This is an original, optional, ordinary Android launcher/desktop activity for
 the **ColorOS 17 + OneOS** tablet project. It does not copy Samsung DeX, import
@@ -6,6 +6,10 @@ Samsung system components, patch WindowManager, disable the stock launcher or
 replace any ColorOS application or system service. No Debian image is involved.
 
 ## Functions
+
+- Icon-oriented desktop with actual installed-app icons, compact taskbar and original movable, resizable, maximizable Notes/Display tools inside GameXOS. Notes save only in local app preferences.
+- Native desktop dialog uses scoped package visibility for the officially listed One UI Home package and observational legacy DeX package indicators. Only a system/updated system, enabled and exported Home activity on a Samsung-reported runtime is offered for explicit launch. DeX is enabled only through the actual Samsung system’s own UI when supported. No firmware identity spoofing, OEM binary copying or cross-guest access.
+- Optional [Android source-product layer](../system-layer/README.md) supplies original preview APK preinstall modules for an authorized source build; not an OS image.
 
 - Adaptive desktop, installed-app drawer, search and locally pinned taskbar
   shortcuts; no fictitious installed apps. All launches resolve actual Android

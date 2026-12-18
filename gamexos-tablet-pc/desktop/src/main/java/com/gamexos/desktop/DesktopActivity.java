@@ -35,6 +35,7 @@ import android.util.DisplayMetrics;
 import android.view.Display;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -52,6 +53,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.text.DateFormat;
+import java.util.Date;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -84,7 +87,10 @@ public final class DesktopActivity extends Activity {
     private List<AppEntry> filtered = new ArrayList<>();
     private SharedPreferences prefs;
     private DisplayManager displays;
-    private FrameLayout body;
+    private FrameLayout body, desktopCanvas, desktopWindows;
+    private LinearLayout desktopIcons;
+    private final Map<String, View> localWindows = new LinkedHashMap<>();
+    private NativeDesktopBridge nativeBridge;
     private LinearLayout barPins;
     private TextView displayText, displayButtonLabel, appCount;
     private Button windowButton, desktopButton, appsButton;
@@ -124,7 +130,8 @@ public final class DesktopActivity extends Activity {
         prefs = getSharedPreferences("workspace", MODE_PRIVATE);
         String saved = prefs.getString("pins", "");
         if (saved != null && !saved.isEmpty()) pins.addAll(Arrays.asList(saved.split("\n")));
-        requestWindow = prefs.getBoolean("windowHint", false);
+        requestWindow = prefs.getBoolean("windowHint", supportsFreeform());
+        nativeBridge = new NativeDesktopBridge(this);
         displays = (DisplayManager) getSystemService(DISPLAY_SERVICE);
         if (state != null) {
             drawer = state.getBoolean("drawer");
@@ -294,7 +301,7 @@ public final class DesktopActivity extends Activity {
         gap(header, 10, true);
         LinearLayout title = column();
         title.addView(text("GameXOS PC", 17, INK, true));
-        title.addView(text("Tablet workspace", 11, MINT, false));
+        title.addView(text(DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date()), 11, MINT, false));
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         displayButtonLabel = text("Display", 13, INK, true);
         displayButtonLabel.setGravity(Gravity.CENTER);
@@ -303,6 +310,11 @@ public final class DesktopActivity extends Activity {
         displayButtonLabel.setFocusable(true);
         displayButtonLabel.setOnClickListener(v -> chooseDisplay());
         header.addView(displayButtonLabel, new LinearLayout.LayoutParams(-2, dp(45)));
+        gap(header, 5, true);
+        Button nativeButton = button("Native", false);
+        nativeButton.setContentDescription("Native Samsung Home and desktop options");
+        nativeButton.setOnClickListener(v -> showNativeDesktop());
+        header.addView(nativeButton, new LinearLayout.LayoutParams(-2, dp(45)));
         workspace.addView(header, wrap());
         gap(workspace, 12, false);
         body = new FrameLayout(this);
@@ -312,12 +324,12 @@ public final class DesktopActivity extends Activity {
         LinearLayout bar = row();
         bar.setPadding(dp(7), dp(7), dp(7), dp(7));
         bar.setBackground(panel(Color.argb(239, 15, 39, 43), 19));
-        appsButton = button("Apps", true);
+        appsButton = button("Menu", true);
         appsButton.setContentDescription("Open application launcher");
         appsButton.setOnClickListener(v -> showDrawer(false));
         bar.addView(appsButton, new LinearLayout.LayoutParams(-2, dp(48)));
         gap(bar, 6, true);
-        desktopButton = button("Space", false);
+        desktopButton = button("Home", false);
         desktopButton.setContentDescription("Return to desktop workspace");
         desktopButton.setOnClickListener(v -> showDesktop());
         bar.addView(desktopButton, new LinearLayout.LayoutParams(-2, dp(48)));
@@ -368,94 +380,230 @@ public final class DesktopActivity extends Activity {
                 .withEndAction(() -> root.removeView(overlay)).start();
     }
 
-    private View shortcut(String label, String sub, Runnable action, int tint) {
-        LinearLayout card = column();
-        card.setPadding(dp(13), dp(13), dp(13), dp(12));
-        card.setBackground(clickableBg(SURFACE, 15));
-        card.setFocusable(true);
-        card.setClickable(true);
-        card.setContentDescription(label + ". " + sub);
-        card.setOnClickListener(v -> action.run());
-        TextView symbol = text(label.substring(0, 1), 19, DARK, true);
-        symbol.setGravity(Gravity.CENTER);
-        symbol.setBackground(panel(tint, 10));
-        card.addView(symbol, new LinearLayout.LayoutParams(dp(38), dp(38)));
-        gap(card, 8, false);
-        card.addView(text(label, 15, INK, true), wrap());
-        gap(card, 3, false);
-        card.addView(text(sub, 12, MUTED, false), wrap());
-        return card;
+    private View desktopIcon(String label, Drawable drawable, String glyph, Runnable action, Runnable contextAction) {
+        LinearLayout tile = column();
+        tile.setGravity(Gravity.CENTER);
+        tile.setPadding(dp(3), dp(7), dp(3), dp(7));
+        tile.setBackground(new RippleDrawable(ColorStateList.valueOf(Color.argb(62,180,228,236)), null,
+                panel(Color.WHITE,13)));
+        tile.setFocusable(true); tile.setClickable(true);
+        tile.setContentDescription(label);
+        tile.setOnClickListener(v -> action.run());
+        if (contextAction != null) {
+            tile.setOnLongClickListener(v -> { contextAction.run(); return true; });
+            if (Build.VERSION.SDK_INT >= 23) tile.setOnContextClickListener(v -> { contextAction.run(); return true; });
+        }
+        if (drawable != null) {
+            ImageView icon = new ImageView(this);
+            icon.setImageDrawable(drawable); icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            tile.addView(icon, new LinearLayout.LayoutParams(dp(46), dp(46)));
+        } else {
+            TextView symbol = text(glyph, 26, INK, true);
+            symbol.setGravity(Gravity.CENTER);
+            GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    new int[]{Color.rgb(61,133,133),Color.rgb(44,65,108)});
+            bg.setCornerRadius(dp(15)); bg.setStroke(dp(1),Color.argb(150,165,224,229));
+            symbol.setBackground(bg);
+            tile.addView(symbol,new LinearLayout.LayoutParams(dp(46),dp(46)));
+        }
+        gap(tile,5,false);
+        TextView title = text(label,12,INK,true);
+        title.setMaxLines(2); title.setEllipsize(TextUtils.TruncateAt.END); title.setGravity(Gravity.CENTER);
+        title.setShadowLayer(dp(3),0,dp(1),Color.BLACK);
+        tile.addView(title, wrap());
+        return tile;
     }
 
-    private void addDesktopTileRow(LinearLayout col, List<View> tiles, int count) {
-        for (int i = 0; i < tiles.size(); i += count) {
-            LinearLayout line = row();
-            line.setGravity(Gravity.TOP);
-            for (int j = i; j < i + count; j++) {
-                View tile = j < tiles.size() ? tiles.get(j) : new View(this);
-                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
-                if (j > i) p.leftMargin = dp(8);
-                line.addView(tile, p);
+    private void renderDesktopIcons() {
+        if (desktopIcons == null || drawer) return;
+        desktopIcons.removeAllViews();
+        List<View> items = new ArrayList<>();
+        items.add(desktopIcon("Apps", null,"◫",() -> showDrawer(false),null));
+        items.add(desktopIcon("Notes",null,"✎",() -> openLocalWindow("Notes"),null));
+        items.add(desktopIcon("Display",null,"▣",() -> openLocalWindow("Display"),null));
+        items.add(desktopIcon("Settings",null,"⚙",() -> launchSettings(Settings.ACTION_SETTINGS),null));
+        // Use real installed app icons and intents, not fabricated applications.
+        List<AppEntry> favorites = new ArrayList<>();
+        for (String key : pins) for (AppEntry entry : installed)
+            if (key.equals(entry.key()) && !favorites.contains(entry)) favorites.add(entry);
+        if (favorites.isEmpty()) {
+            for (AppEntry entry : installed) {
+                if (favorites.size() >= (widthDp() >= 700 ? 8 : 4)) break;
+                favorites.add(entry);
             }
-            col.addView(line, wrap());
-            gap(col, 8, false);
+        }
+        for (AppEntry entry : favorites) items.add(desktopIcon(entry.label,
+                entry.icon != null ? entry.icon : getPackageManager().getDefaultActivityIcon(),
+                "",() -> launchApp(entry),() -> pinDialog(entry)));
+        items.add(desktopIcon("GameX Store",null,"◇",() -> openPortal(DesktopPolicy.STORE),null));
+        items.add(desktopIcon("Device Lab",null,"⌁",() -> openTools(DesktopPolicy.LAB),null));
+        items.add(desktopIcon("GameX Engine",null,"↗",() -> openTools(DesktopPolicy.ENGINE),null));
+        items.add(desktopIcon("GameX Cloud",null,"☁",() -> openPortal(DesktopPolicy.CLOUD),null));
+        items.add(desktopIcon("Status",null,"✓",() -> openPortal(DesktopPolicy.STATUS),null));
+        // A deliberately sparse desktop: on wide displays put icons along the left,
+        // leaving space for actual windowed tools and the original wallpaper.
+        int cols = widthDp() >= 700 ? 3 : Math.max(2,Math.min(4,widthDp()/82));
+        for (int i=0;i<items.size();i+=cols) {
+            LinearLayout line = row(); line.setGravity(Gravity.TOP);
+            for (int j=i;j<i+cols;j++) {
+                View item = j<items.size()?items.get(j):new View(this);
+                line.addView(item,new LinearLayout.LayoutParams(0,dp(86),1));
+            }
+            desktopIcons.addView(line,wrap());
         }
     }
 
     private void showDesktop() {
-        drawer = false; hideKeyboard(); searchBox = null; adapter = null; appGrid = null; appCount = null;
-        body.removeAllViews();
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(false);
-        LinearLayout col = column();
-        col.setPadding(dp(4), dp(10), dp(4), dp(8));
-        scroll.addView(col, new ScrollView.LayoutParams(-1, -2));
-        body.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
+        drawer = false; hideKeyboard(); searchBox = null; adapter = null; appGrid = null; appCount = null; windowButton=null;
+        body.removeAllViews(); displayText = null; localWindows.clear();
+        desktopCanvas = new FrameLayout(this);
+        body.addView(desktopCanvas,new FrameLayout.LayoutParams(-1,-1));
+        ScrollView iconScroll = new ScrollView(this);
+        iconScroll.setVerticalScrollBarEnabled(false);
+        iconScroll.setFillViewport(false);
+        desktopIcons = column();
+        iconScroll.addView(desktopIcons,new ScrollView.LayoutParams(-1,-2));
+        desktopCanvas.addView(iconScroll,new FrameLayout.LayoutParams(widthDp()>=700 ? dp(300) : -1,-1,Gravity.TOP|Gravity.START));
+        desktopWindows = new FrameLayout(this);
+        desktopCanvas.addView(desktopWindows,new FrameLayout.LayoutParams(-1,-1));
+        desktopWindows.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
+            if (v != desktopWindows || (r-l==or-ol && b-t==ob-ot)) return;
+            for (View window : new ArrayList<>(localWindows.values())) {
+                FrameLayout.LayoutParams params = (FrameLayout.LayoutParams)window.getLayoutParams();
+                applyWindowGeometry(window,params.leftMargin,params.topMargin,params.width,params.height);
+            }
+        });
+        renderDesktopIcons(); refreshDisplayState();
+    }
 
-        LinearLayout intro = column();
-        intro.setPadding(dp(19), dp(18), dp(19), dp(18));
-        intro.setBackground(panel(Color.argb(217, 19, 51, 56), 18));
-        intro.addView(text("Your tablet. A wider workspace.", widthDp() >= 700 ? 29 : 24, INK, true));
-        gap(intro, 7, false);
-        displayText = text("", 14, MINT, false);
-        intro.addView(displayText, wrap());
-        gap(intro, 9, false);
-        intro.addView(text("Launch installed apps; Android controls window and display support. Native system notifications remain available through the status bar.", 13, MUTED, false));
-        gap(intro, 14, false);
-        Button open = button("Browse installed apps", true);
-        open.setOnClickListener(v -> showDrawer(false));
-        intro.addView(open, new LinearLayout.LayoutParams(-2, dp(48)));
-        col.addView(intro, wrap());
-        gap(col, 15, false);
+    private void applyWindowGeometry(View window,int x,int y,int w,int h) {
+        if (desktopWindows == null) return;
+        int[] bounds = NativeDesktopPolicy.fitWindow(x,y,w,h,desktopWindows.getWidth(),desktopWindows.getHeight(),dp(226),dp(172));
+        if (bounds[2] == 0) return;
+        FrameLayout.LayoutParams p = (FrameLayout.LayoutParams)window.getLayoutParams();
+        if (p.leftMargin==bounds[0] && p.topMargin==bounds[1] && p.width==bounds[2] && p.height==bounds[3]) return;
+        p.gravity=Gravity.TOP|Gravity.LEFT;
+        p.leftMargin=bounds[0];p.topMargin=bounds[1];p.width=bounds[2];p.height=bounds[3];
+        window.setLayoutParams(p);
+    }
 
-        col.addView(text("Workspace shortcuts", 17, INK, true), wrap());
-        gap(col, 9, false);
-        List<View> tiles = new ArrayList<>();
-        tiles.add(shortcut("GameX Store", "Published apps and customization", () -> openPortal(DesktopPolicy.STORE), MINT));
-        tiles.add(shortcut("GameX Cloud", "Portable local preferences", () -> openPortal(DesktopPolicy.CLOUD), BLUE));
-        tiles.add(shortcut("Device Lab", "Check device tools and profiles", () -> openTools(DesktopPolicy.LAB), MINT));
-        tiles.add(shortcut("GameX Engine", "Read-only performance diagnostics", () -> openTools(DesktopPolicy.ENGINE), BLUE));
-        tiles.add(shortcut("GameXOS Status", "View actual build results", () -> openPortal(DesktopPolicy.STATUS), MINT));
-        tiles.add(shortcut("System settings", "Keep your installed system apps", () -> launchSettings(Settings.ACTION_SETTINGS), BLUE));
-        addDesktopTileRow(col, tiles, widthDp() >= 850 ? 3 : 2);
-        gap(col, 16, false);
-        LinearLayout hint = column();
-        hint.setPadding(dp(13), dp(11), dp(13), dp(11));
-        hint.setBackground(panel(Color.argb(180, 13, 40, 44), 13));
-        hint.addView(text("Keyboard and mouse", 14, INK, true));
-        hint.addView(text("Tab or arrow keys to navigate. Ctrl+K opens app search; Esc returns to workspace. Long-press an app or select it and press P to change its pinned shortcut.", 12, MUTED, false));
-        col.addView(hint, wrap());
-        refreshDisplayState();
+    /** Real movable/resizable windows for GameXOS' own tools only. Other apps remain Android-managed. */
+    private void openLocalWindow(String name) {
+        if (drawer || desktopWindows == null) showDesktop();
+        View existing=localWindows.get(name);
+        if(existing!=null){existing.setVisibility(View.VISIBLE);existing.bringToFront();return;}
+        LinearLayout window=column();
+        window.setBackground(panel(Color.rgb(20,37,49),14));
+        window.setElevation(dp(14));window.setClickable(true);
+        LinearLayout titleBar=row();titleBar.setPadding(dp(8),0,dp(4),0);
+        titleBar.setBackground(panel(Color.rgb(34,56,66),12));
+        TextView title=text(name,14,INK,true);
+        title.setGravity(Gravity.CENTER_VERTICAL);
+        titleBar.addView(title,new LinearLayout.LayoutParams(0,dp(46),1));
+        Button hide=button("−",false), maximize=button("□",false), close=button("×",false);
+        hide.setContentDescription("Minimize "+name);maximize.setContentDescription("Maximize or restore "+name);
+        close.setContentDescription("Close "+name);
+        for(Button button:Arrays.asList(hide,maximize,close)){
+            button.setMinWidth(0);button.setPadding(0,0,0,0);
+            titleBar.addView(button,new LinearLayout.LayoutParams(dp(39),dp(42)));
+        }
+        window.addView(titleBar,wrap());
+        if ("Notes".equals(name)) {
+            EditText note=new EditText(this);note.setTextColor(INK);note.setHintTextColor(MUTED);
+            note.setHint("Write a note");note.setGravity(Gravity.TOP|Gravity.START);
+            note.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                    | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+            note.setPadding(dp(13),dp(11),dp(13),dp(8));
+            note.setBackgroundColor(Color.TRANSPARENT);note.setText(prefs.getString("localNote",""));
+            note.addTextChangedListener(new TextWatcher(){
+                public void beforeTextChanged(CharSequence s,int a,int c,int f){}
+                public void onTextChanged(CharSequence s,int a,int before,int count){prefs.edit().putString("localNote",s.toString()).apply();}
+                public void afterTextChanged(Editable e){}
+            });
+            window.addView(note,new LinearLayout.LayoutParams(-1,0,1));
+        } else {
+            ScrollView scroll = new ScrollView(this);
+            LinearLayout content=column();content.setPadding(dp(12),dp(8),dp(12),dp(8));
+            DisplayMetrics metrics = new DisplayMetrics();activeDisplay().getRealMetrics(metrics);
+            content.addView(text(metrics.widthPixels+" × "+metrics.heightPixels+" px",22,INK,true));
+            content.addView(text(Math.round(activeDisplay().getRefreshRate())+" Hz · "+widthDp()+" dp",14,MINT,false));
+            content.addView(text(availableDisplays().size()+" displays · Native freeform: "+(supportsFreeform()?"advertised":"not advertised"),12,MUTED,false));
+            Button select=button("Choose display",false);select.setOnClickListener(v->chooseDisplay());content.addView(select,wrap());
+            Button settings=button("Display settings",false);settings.setOnClickListener(v->launchSettings(Settings.ACTION_DISPLAY_SETTINGS));content.addView(settings,wrap());
+            scroll.addView(content);window.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        }
+        TextView grip=text("◢",16,MUTED,true);grip.setContentDescription("Drag to resize "+name);
+        grip.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);grip.setPadding(0,0,dp(6),0);
+        window.addView(grip,new LinearLayout.LayoutParams(-1,dp(26)));
+        FrameLayout.LayoutParams params=new FrameLayout.LayoutParams(dp(390),dp(310),Gravity.TOP|Gravity.LEFT);
+        params.leftMargin=widthDp()>=700?dp(310):dp(12);params.topMargin=dp(35+localWindows.size()*22);
+        desktopWindows.addView(window,params);localWindows.put(name,window);
+        window.post(()->{if(window.getParent()==desktopWindows)applyWindowGeometry(window,params.leftMargin,params.topMargin,params.width,params.height);});
+        hide.setOnClickListener(v->{hideKeyboard();window.setVisibility(View.GONE);});
+        close.setOnClickListener(v->{hideKeyboard();desktopWindows.removeView(window);localWindows.remove(name);});
+        final int[][] restore={null};
+        maximize.setOnClickListener(v->{
+            FrameLayout.LayoutParams current=(FrameLayout.LayoutParams)window.getLayoutParams();
+            if(restore[0]==null){restore[0]=new int[]{current.leftMargin,current.topMargin,current.width,current.height};
+                applyWindowGeometry(window,0,0,desktopWindows.getWidth(),desktopWindows.getHeight());}
+            else {int[] old=restore[0];restore[0]=null;applyWindowGeometry(window,old[0],old[1],old[2],old[3]);}
+            window.bringToFront();
+        });
+        title.setOnTouchListener(dragWindow(window,false));
+        grip.setOnTouchListener(dragWindow(window,true));
+    }
+
+    private View.OnTouchListener dragWindow(View window,boolean resize) {
+        return new View.OnTouchListener(){
+            float sx,sy;int x,y,w,h;
+            public boolean onTouch(View v,MotionEvent event){
+                switch(event.getActionMasked()){
+                    case MotionEvent.ACTION_DOWN:
+                        window.bringToFront();sx=event.getRawX();sy=event.getRawY();
+                        FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)window.getLayoutParams();
+                        x=p.leftMargin;y=p.topMargin;w=p.width;h=p.height;return true;
+                    case MotionEvent.ACTION_MOVE:
+                        int dx=Math.round(event.getRawX()-sx),dy=Math.round(event.getRawY()-sy);
+                        if(resize)applyWindowGeometry(window,x,y,w+dx,h+dy);
+                        else applyWindowGeometry(window,x+dx,y+dy,w,h);
+                        return true;
+                    case MotionEvent.ACTION_UP:v.performClick();return true;
+                    case MotionEvent.ACTION_CANCEL:return true;
+                    default:return false;
+                }
+            }
+        };
+    }
+
+    private void showNativeDesktop() {
+        Intent home=nativeBridge.homeIntent();
+        boolean samsung=nativeBridge.samsungEnvironment();
+        boolean homeObserved=nativeBridge.installedSystemHomeObserved();
+        String details=(samsung?"Samsung-reported Android environment":"Non-Samsung-reported environment")+
+                "\nOne UI Home: "+(home!=null?"system Home activity available":homeObserved?"system package observed, Home unavailable":"not observed")+
+                "\nLegacy DeX package indicators: "+((nativeBridge.legacyDexHomeObserved()||nativeBridge.legacyDexUiObserved())?"observed":"not observed")+
+                "\n\nPackage indicators cannot confirm DeX support or active desktop mode. GameXOS never installs, replaces or starts private OEM services.";
+        if(samsung) details+="\n\nFor genuine DeX, use the Samsung system’s Quick settings DeX tile or Settings → Connected devices → Samsung DeX, if offered.";
+        else details+="\n\nThe currently running guest cannot access a different host’s Samsung services. Return through OneOS's own controls to use host features.";
+        AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle("Native desktop").setMessage(details)
+                .setNegativeButton("Close",null)
+                .setNeutralButton("Default Home",(d,w)->launchSettings(Settings.ACTION_HOME_SETTINGS));
+        if(home!=null) dialog.setPositiveButton("Open One UI Home",(d,w)->{
+            if(!tryStart(home))message("Native Home could not be opened.");
+        });
+        else dialog.setPositiveButton("System settings",(d,w)->launchSettings(Settings.ACTION_SETTINGS));
+        dialog.show();
     }
 
     private void showDrawer(boolean focusSearch) {
         drawer = true;
         body.removeAllViews();
+        localWindows.clear(); desktopIcons = null; desktopWindows = null;
         displayText = null;
         LinearLayout panel = column();
         panel.setPadding(dp(15), dp(13), dp(15), dp(13));
         panel.setBackground(panel(Color.argb(246, 15, 40, 45), 19));
-        body.addView(panel, new FrameLayout.LayoutParams(-1, -1));
+        body.addView(panel, new FrameLayout.LayoutParams(widthDp()>=700 ? dp(620) : -1, -1,Gravity.BOTTOM|Gravity.START));
         LinearLayout heading = row();
         heading.addView(text("Installed apps", 23, INK, true), new LinearLayout.LayoutParams(0, -2, 1));
         Button close = button("Close", false);
@@ -502,7 +650,7 @@ public final class DesktopActivity extends Activity {
         gap(panel, 8, false);
 
         appGrid = new GridView(this);
-        appGrid.setNumColumns(DesktopPolicy.columns(widthDp()));
+        appGrid.setNumColumns(widthDp() >= 700 ? 5 : 3);
         appGrid.setHorizontalSpacing(dp(7)); appGrid.setVerticalSpacing(dp(8));
         appGrid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
         appGrid.setClipToPadding(false);
@@ -538,7 +686,7 @@ public final class DesktopActivity extends Activity {
             tile.setGravity(Gravity.CENTER);
             tile.setPadding(dp(6), dp(11), dp(6), dp(9));
             tile.setMinimumHeight(dp(88));
-            tile.setBackground(clickableBg(pins.contains(entry.key()) ? ACCENT_SURFACE : SURFACE, 13));
+            tile.setBackground(clickableBg(pins.contains(entry.key()) ? ACCENT_SURFACE : Color.argb(40,79,114,132), 13));
             ImageView img = new ImageView(DesktopActivity.this);
             img.setImageDrawable(entry.icon != null ? entry.icon : getPackageManager().getDefaultActivityIcon());
             img.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -588,6 +736,7 @@ public final class DesktopActivity extends Activity {
                 for (AppEntry app : result) keys.add(app.key());
                 pins = DesktopPolicy.sanitizePins(pins, keys);
                 renderPins();
+                renderDesktopIcons();
                 filterApps();
             });
         });
@@ -615,6 +764,7 @@ public final class DesktopActivity extends Activity {
                     pins = DesktopPolicy.togglePin(pins, entry.key());
                     prefs.edit().putString("pins", TextUtils.join("\n", pins)).apply();
                     renderPins();
+                    renderDesktopIcons();
                     if (adapter != null) adapter.notifyDataSetChanged();
                 }).setNegativeButton("Cancel", null).show();
     }
@@ -622,7 +772,11 @@ public final class DesktopActivity extends Activity {
     private void renderPins() {
         if (barPins == null) return;
         barPins.removeAllViews();
-        for (String key : pins) {
+        List<String> dock = new ArrayList<>(pins);
+        if (dock.isEmpty()) for (AppEntry item:installed) {
+            if (dock.size()>=4)break; dock.add(item.key());
+        }
+        for (String key : dock) {
             AppEntry found = null;
             for (AppEntry app : installed) if (app.key().equals(key)) { found = app; break; }
             if (found == null) continue;

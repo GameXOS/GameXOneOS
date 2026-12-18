@@ -28,6 +28,17 @@ public final class DesktopPolicyTest {
         check(DesktopPolicy.LAB.endsWith("#device-lab") && DesktopPolicy.ENGINE.endsWith("#engine")
                 && DesktopPolicy.STORE.endsWith("#store") && DesktopPolicy.CLOUD.endsWith("#cloud")
                 && DesktopPolicy.STATUS.endsWith("#status"), "ecosystem navigation");
-        System.out.println("PASS: 14 desktop policy checks (layout, window hints, search, pins, portal links).");
+        check(NativeDesktopPolicy.canOpenHome("samsung", true, true, true), "existing Samsung home");
+        check(!NativeDesktopPolicy.canOpenHome("OPPO", true, true, true), "ColorOS no forced Home");
+        check(!NativeDesktopPolicy.canOpenHome("samsung", false, true, true), "non-system package rejected");
+        check(!NativeDesktopPolicy.canOpenHome("samsung", true, false, true), "disabled Home rejected");
+        check(!NativeDesktopPolicy.canOpenHome("samsung", true, true, false), "nonexported Home rejected");
+        check(Arrays.equals(NativeDesktopPolicy.fitWindow(900,-9,600,500,1000,700,240,220),
+                new int[]{400,0,600,500}), "window stays visible");
+        check(Arrays.equals(NativeDesktopPolicy.fitWindow(10,10,600,500,200,180,240,220),
+                new int[]{0,0,200,180}), "compact workspace window fit");
+        check(Arrays.equals(NativeDesktopPolicy.fitWindow(0,0,100,100,0,180,240,220),
+                new int[]{0,0,0,0}), "zero workspace");
+        System.out.println("PASS: 22 desktop policy checks (including native Home gate and window geometry).");
     }
 }
