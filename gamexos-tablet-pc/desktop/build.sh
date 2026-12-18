@@ -51,7 +51,7 @@ mkdir -p "$work/generated" "$work/classes" "$work/dex"
 
 mapfile -d '' -t java_sources < <(find "$here/src/main/java" "$work/generated" -type f -name '*.java' -print0)
 test "${#java_sources[@]}" -ge 3 || { echo "Missing generated resource class or source files." >&2; exit 1; }
-javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$platform" -d "$work/classes" "${java_sources[@]}"
+javac -encoding UTF-8 -source 8 -target 8 -classpath "$platform" -d "$work/classes" "${java_sources[@]}"
 jar cf "$work/classes.jar" -C "$work/classes" .
 "$bt/d8" --release --min-api 26 --lib "$platform" --output "$work/dex" "$work/classes.jar"
 test -s "$work/dex/classes.dex"

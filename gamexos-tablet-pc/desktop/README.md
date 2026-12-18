@@ -73,3 +73,5 @@ Public API references: [ActivityOptions](https://developer.android.com/reference
 [DisplayManager](https://developer.android.com/reference/android/hardware/display/DisplayManager),
 [Settings](https://developer.android.com/reference/android/provider/Settings),
 [Settings.Panel](https://developer.android.com/reference/android/provider/Settings.Panel).
+
+The optional cold-start desktop intro is a short original launcher animation and respects Android animator settings. It is not the guest firmware boot animation.

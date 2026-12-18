@@ -140,6 +140,7 @@ public final class DesktopActivity extends Activity {
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         buildUi();
         refreshDisplayState();
+        if (state == null) showWorkspaceIntro();
     }
 
     @Override protected void onResume() {
@@ -338,6 +339,33 @@ public final class DesktopActivity extends Activity {
         root.requestApplyInsets();
         renderPins();
         if (drawer) showDrawer(false); else showDesktop();
+    }
+
+    /** Short optional launcher cold-start sequence, NOT a guest OS boot animation. */
+    private void showWorkspaceIntro() {
+        if (!android.animation.ValueAnimator.areAnimatorsEnabled()) return;
+        ViewGroup root = findViewById(android.R.id.content);
+        if (root == null) return;
+        FrameLayout overlay = new FrameLayout(this);
+        overlay.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        overlay.setClickable(false);
+        overlay.addView(new Backdrop(this), new FrameLayout.LayoutParams(-1, -1));
+        LinearLayout brand = column();
+        brand.setGravity(Gravity.CENTER);
+        ImageView mark = new ImageView(this);
+        mark.setImageResource(com.gamexos.desktop.R.drawable.gx_launcher_icon);
+        brand.addView(mark, new LinearLayout.LayoutParams(dp(100), dp(100)));
+        gap(brand, 12, false);
+        TextView title = text("GameXOS PC", 32, INK, true);
+        title.setGravity(Gravity.CENTER);
+        brand.addView(title, wrap());
+        TextView caption = text("TABLET WORKSPACE", 12, MINT, true);
+        caption.setGravity(Gravity.CENTER);
+        brand.addView(caption, wrap());
+        overlay.addView(brand, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        root.addView(overlay, new ViewGroup.LayoutParams(-1, -1));
+        overlay.animate().alpha(0f).setStartDelay(400).setDuration(350)
+                .withEndAction(() -> root.removeView(overlay)).start();
     }
 
     private View shortcut(String label, String sub, Runnable action, int tint) {
