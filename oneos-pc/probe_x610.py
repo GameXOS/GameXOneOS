@@ -39,7 +39,7 @@ def collect(read):
     usb = read(
         "for d in /sys/bus/usb/devices/*; do "
         "if [ -r \"$d/idVendor\" ] && [ -r \"$d/idProduct\" ]; then "
-        "echo \"$(cat \"$d/idVendor\")\:$(cat \"$d/idProduct\")\"; "
+        "echo \"$(cat \"$d/idVendor\"):$(cat \"$d/idProduct\")\"; "
         "fi; done"
     )
     usb_ids = sorted({
@@ -93,7 +93,7 @@ def main():
     report = collect(read)
     with args.out.open("x", encoding="utf-8") as handle:
         json.dump(report, handle, indent=2)
-        handle.write("\\n")
+        handle.write("\n")
 
 
 if __name__ == "__main__":
