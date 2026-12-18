@@ -95,8 +95,10 @@ jobs:
           site="${GAME_XOS_SITE_URL%/}"
           curl --proto '=https' -fLsS --retry 3 "$site/data/updates.json?commit=$GITHUB_SHA" -o "$RUNNER_TEMP/public-updates.json"
           cmp gamexos-portal/dist/data/updates.json "$RUNNER_TEMP/public-updates.json"
-          curl --proto '=https' -fLsS --retry 3 "$site/" -o "$RUNNER_TEMP/public-index.html"
+          curl --proto '=https' -fLsS --retry 3 "$site/?commit=$GITHUB_SHA" -o "$RUNNER_TEMP/public-index.html"
           grep -Fq 'GameXOS PC Desktop Preview' "$RUNNER_TEMP/public-index.html"
+          grep -Fq 'https://github.com/GameXOS/OneiOS/releases/download/oneos-pc-manager-dev-228/OneOS-PC-Manager-Development.apk' "$RUNNER_TEMP/public-index.html"
+          grep -Fq 'Windows dual boot is unavailable.' "$RUNNER_TEMP/public-index.html"
           for path in data/status.json ecosystem/suite.mjs ecosystem/store-cloud.js; do
             name="${path##*/}"
             curl --proto '=https' -fLsS --retry 3 "$site/$path?commit=$GITHUB_SHA" -o "$RUNNER_TEMP/public-$name"
@@ -104,7 +106,7 @@ jobs:
           done
           echo "Verified public GameXOS site, release manifest and tablet ecosystem."
       - name: Send one verified deployment notice
-        if: ${{ (github.event_name == 'push' || inputs.announce == true) && github.run_attempt == '1' }}
+        if: ${{ (github.event_name == 'push' || inputs.announce == true) && github.run_attempt == '1' && !contains(github.event.head_commit.message, '[no-telegram]') }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           GAME_XOS_SITE_URL: ${{ needs.deploy.outputs.page_url }}
