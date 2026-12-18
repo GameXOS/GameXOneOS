@@ -1,4 +1,4 @@
-> **A37 BZK1** — Experimental iOS 16.5 hosted 2D build. A37 boot unverified. See docs/a37.md.
+> **A37 BZK1** — Experimental iOS 16.5 hosted 2D build. A37 boot successful (user-reported verification; automated verification pending). See docs/a37.md.
 
 # OneiOS
 
