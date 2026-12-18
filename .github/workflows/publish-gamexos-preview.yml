@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       candidate_run_id:
-        description: "Run that contains GameXOS-PC-System-Candidate"
+        description: "Run containing GameXOS-PC-System-Candidate"
         required: true
         default: "50321559346"
       apk_run_id:
-        description: "Run that contains OneOS-PC-Manager-Development"
+        description: "Run containing OneOS-PC-Manager-Development"
         required: true
         default: "50365521839"
 
@@ -19,9 +19,9 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
-      - name: Download the candidate from its designated run
+      - name: Download candidate from designated run
         uses: actions/download-artifact@v4
         with:
           name: GameXOS-PC-System-Candidate
@@ -30,7 +30,7 @@ jobs:
           github-token: ${{ github.token }}
           path: release-assets/candidate
 
-      - name: Download the APK from its designated run
+      - name: Download APK from designated run
         uses: actions/download-artifact@v4
         with:
           name: OneOS-PC-Manager-Development
@@ -39,21 +39,18 @@ jobs:
           github-token: ${{ github.token }}
           path: release-assets/apk
 
-      - name: Validate downloaded assets
+      - name: Validate downloaded files
         shell: bash
         run: |
           set -euo pipefail
           echo "Candidate files:"
-          find release-assets/candidate -type f -printf '%p (%s bytes)\\n'
+          find release-assets/candidate -type f -print
           echo "APK files:"
-          find release-assets/apk -type f -printf '%p (%s bytes)\\n'
-          candidate_count=$(find release-assets/candidate -type f | wc -l)
-          apk_count=$(find release-assets/apk -type f -name '*.apk' | wc -l)
-          checksum_count=$(find release-assets/apk -type f -name '*.sha256' | wc -l)
-          test "$candidate_count" -gt 0
-          test "$apk_count" -eq 1
-          test "$checksum_count" -ge 1
-          grep -q 'OneOS-PC-Manager-Development.apk' <(find release-assets/apk -type f -printf '%f\\n')
+          find release-assets/apk -type f -print
+          test "$(find release-assets/candidate -type f | wc -l)" -gt 0
+          test "$(find release-assets/apk -type f -name '*.apk' | wc -l)" -eq 1
+          test "$(find release-assets/apk -type f -name '*.sha256' | wc -l)" -ge 1
+          find release-assets/apk -type f -name 'OneOS-PC-Manager-Development.apk' | grep -q .
 
       - name: Publish prerelease
         env:
@@ -64,9 +61,4 @@ jobs:
           tag="gamexos-dual-preview-${GITHUB_RUN_NUMBER}"
           mapfile -t assets < <(find release-assets/candidate release-assets/apk -type f -print | sort)
           test "${#assets[@]}" -ge 3
-          gh release create "$tag" "${assets[@]}" \\
-            --repo "$GITHUB_REPOSITORY" \\
-            --title "GameXOS Dual Preview — Candidate + OneOS Manager" \\
-            --prerelease --latest=false \\
-            --target "${GITHUB_SHA}" \\
-            --notes "Candidate binary sourced only from Actions run ${{ inputs.candidate_run_id }} (GameXOS-PC-System-Candidate). OneOS PC Manager APK and checksum sourced only from Actions run ${{ inputs.apk_run_id }} (OneOS-PC-Manager-Development). Experimental preview; verify compatibility and checksums before use."
+          gh release create "$tag" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --title "GameXOS Dual Preview — Candidate + OneOS Manager" --prerelease --latest=false --target "$GITHUB_SHA" --notes "Candidate binary sourced only from Actions run 50321559346 (GameXOS-PC-System-Candidate). OneOS PC Manager APK and checksum sourced only from Actions run 50365521839 (OneOS-PC-Manager-Development). Experimental preview; verify compatibility and checksums before use."
