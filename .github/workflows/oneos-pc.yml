@@ -1,0 +1,23 @@
+name: OneOS PC - ARM64 lab
+on:
+  workflow_dispatch:
+  push:
+    branches: [port/gamexos-dual-preview]
+    paths: ['oneos-pc/**', '.github/workflows/oneos-pc.yml']
+permissions:
+  contents: read
+jobs:
+  arm64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y clang lld qemu-system-arm qemu-efi-aarch64
+      - run: bash oneos-pc/smoke.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OneOS-PC-ARM64-QEMU-only
+          path: oneos-pc/out/
+          if-no-files-found: error
