@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [port/gamexos-dual-preview]
-    paths: ['gamexos-dual/**', '.github/workflows/gamexos-dual.yml']
+    paths: ['gamexos-dual/**'] # Workflow-only changes are tested separately; manual builds remain available.
 concurrency:
   group: gamexos-dual-preview-${{ github.ref }}
   cancel-in-progress: true
@@ -81,6 +81,9 @@ jobs:
           if-no-files-found: warn
   publish:
     needs: apk
+    outputs:
+      published_new: ${{ steps.verified_release.outputs.published_new }}
+      release_tag: ${{ steps.verified_release.outputs.release_tag }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -94,19 +97,24 @@ jobs:
           name: GameXOS-Manager-Dual-Preview
           path: dist
       - name: Publish verified APK first
+        id: verified_release
         run: |
           set -euo pipefail
           (cd dist && sha256sum -c SHA256SUMS.sha256)
           unzip -tq dist/GameXOS-Manager-Dual-Preview.apk
           tag=gamexos-multi-preview-5
+          published_new=false
           if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "GameXOS Collection — Preview 5" --prerelease --latest=false --notes "Seven cards: Classic, Next, Pure (PixelOS), Ultra (OxygenOS 16), Vision (Nothing OS 5), Future (Android 18 preview), Galaxy (One UI 9.5 beta 2). Stock guest images and supported profiles retained; GameXOS UI apps staged where selected. SM-X110 Classic UI is ColorOS based, not LineageOS. No gesture APK. Experimental; physical device tests pending. Debug APK signatures may differ." dist/GameXOS-Manager-Dual-Preview.apk dist/SHA256SUMS.sha256
+            published_new=true
           fi
           mkdir -p verified
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern GameXOS-Manager-Dual-Preview.apk --dir verified
           cmp dist/GameXOS-Manager-Dual-Preview.apk verified/GameXOS-Manager-Dual-Preview.apk
           curl -fLsS --retry 3 "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/GameXOS-Manager-Dual-Preview.apk" -o verified/public.apk
           cmp dist/GameXOS-Manager-Dual-Preview.apk verified/public.apk
+          echo "published_new=$published_new" >> "$GITHUB_OUTPUT"
+          echo "release_tag=$tag" >> "$GITHUB_OUTPUT"
       - name: Announce only after public download verification
         run: |
           python3 - <<'PY'
@@ -121,3 +129,17 @@ jobs:
           except Exception as e:raise SystemExit("Telegram failed: "+type(e).__name__) from None
           print("Announcement delivered. Message ID:",result["result"]["message_id"])
           PY
+  youtube_video:
+    needs: publish
+    if: ${{ needs.publish.outputs.published_new == 'true' }}
+    uses: ./.github/workflows/youtube-publish.yml
+    permissions:
+      contents: read
+    with:
+      release_tag: ${{ needs.publish.outputs.release_tag }}
+      publish: true
+    secrets:
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}

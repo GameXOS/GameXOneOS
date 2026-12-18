@@ -1,0 +1,86 @@
+name: GameXOS - YouTube video and Shorts
+on:
+  push:
+    branches: [port/gamexos-dual-preview]
+    paths:
+      - '.github/workflows/youtube-publish.yml'
+      - 'youtube/**'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Published release tag; leave blank for GameXIOS teaser'
+        type: string
+        default: ''
+      publish:
+        description: 'Upload after rendering (requires owner authorization)'
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      release_tag:
+        type: string
+        required: true
+      publish:
+        type: boolean
+        default: false
+    secrets:
+      YOUTUBE_CLIENT_ID:
+        required: false
+      YOUTUBE_CLIENT_SECRET:
+        required: false
+      YOUTUBE_REFRESH_TOKEN:
+        required: false
+      TELEGRAM_BOT_TOKEN:
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: gamexos-youtube-${{ inputs.release_tag || 'teaser' }}
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare video renderer
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          python3 -m pip install 'Pillow==11.3.0'
+      - name: Render and verify both MP4 files
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 youtube/render.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GameXOS-YouTube-Videos
+          path: youtube-out/
+          if-no-files-found: error
+          retention-days: 30
+  upload:
+    needs: render
+    if: ${{ inputs.publish == true && vars.YOUTUBE_ENABLED == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: GameXOS-YouTube-Videos
+          path: youtube-out/
+      - name: Verify authorized channel, upload, and announce public videos
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_PRIVACY: ${{ vars.YOUTUBE_PRIVACY }}
+          YOUTUBE_MADE_FOR_KIDS: ${{ vars.YOUTUBE_MADE_FOR_KIDS }}
+          YOUTUBE_TELEGRAM: ${{ vars.YOUTUBE_TELEGRAM }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: python3 youtube/upload.py
