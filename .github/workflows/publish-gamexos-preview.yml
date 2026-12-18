@@ -58,7 +58,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag="gamexos-dual-preview-${GITHUB_RUN_NUMBER}"
+          tag="gamexos-dual-preview-7"
           mapfile -t assets < <(find release-assets/candidate release-assets/apk -type f -print | sort)
           test "${#assets[@]}" -ge 3
 
