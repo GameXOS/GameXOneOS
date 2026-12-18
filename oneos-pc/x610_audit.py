@@ -49,7 +49,9 @@ def candidate(path):
     fields["authenticode"] = None
     if os.name == "nt":
         # Keep filenames out of the command text and public output.
-        ps = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+        ps = Path(os.environ["ProgramFiles"]) / "PowerShell/7/pwsh.exe"
+        if not ps.is_file():
+            ps = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
         cmd = "$ErrorActionPreference='Stop'; $f=$env:X610_SYS; " \
               "$s=Get-AuthenticodeSignature -LiteralPath $f; " \
               "if((Get-FileHash -LiteralPath $f).Hash -ne $env:X610_HASH){exit 2}; $s.Status.ToString()"
@@ -59,10 +61,15 @@ def candidate(path):
                                             X610_HASH=fields["sha256"]),
                                    capture_output=True, text=True, timeout=30, check=True)
             status = query.stdout.strip()
-            if status in ("Valid", "NotSigned", "HashMismatch", "NotTrusted", "UnknownError"):
+            if status in ("Valid", "NotSigned", "HashMismatch", "NotTrusted", "UnknownError",
+                          "NotSupportedFileFormat", "Incompatible"):
                 fields["authenticode"] = status
-        except (OSError, subprocess.SubprocessError):
-            pass
+            else:
+                fields["signature_error"] = "unexpected_response"
+        except subprocess.CalledProcessError as exc:
+            fields["signature_error"] = "exit_%s" % exc.returncode
+        except (OSError, subprocess.SubprocessError) as exc:
+            fields["signature_error"] = type(exc).__name__
     return fields
 
 

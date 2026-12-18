@@ -43,4 +43,8 @@ jobs:
           $driver = $audit.drivers.storage.candidate
           if ($driver.machine -ne 'x64' -or $driver.arm64_native_header -ne $false) { throw 'Architecture check failed' }
           if ($driver.sha256 -ne (Get-FileHash -LiteralPath $sys).Hash) { throw 'Wrong driver digest' }
+          $status = (Get-AuthenticodeSignature -LiteralPath $sys).Status.ToString()
+          if (!$driver.authenticode -or $driver.authenticode -ne $status) {
+            throw "Signature audit mismatch ($($driver.signature_error)) vs $status"
+          }
           Write-Output "Host storage driver rejected. Authenticode status $($driver.authenticode)"
