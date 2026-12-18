@@ -69,3 +69,49 @@ for i in range(3):
     y=395-i*38
     draw.line([(135,y),(270,y+68),(405,y)],fill=['#65BBED','#53E5DA','#ECFFFF'][i],width=13)
 im.save(full/'res/drawable-nodpi/gamexos_winarm_art.png')
+
+# Make the existing GameXOS PC preview card device-aware. This is an information
+# and download-evidence screen only: it never installs, flashes or boots an image.
+s=ui.read_text()
+old = """            val openPortal = View.OnClickListener {
+                val url = android.net.Uri.parse("https://gamexos.github.io/OneiOS/#pc")
+                try {
+                    ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, url))
+                } catch (_: android.content.ActivityNotFoundException) {
+                    android.widget.Toast.makeText(ctx, url.toString(), android.widget.Toast.LENGTH_LONG).show()
+                }
+            }"""
+new = r'''            val openPortal = View.OnClickListener {
+                val dm = ctx.resources.displayMetrics
+                val exactTarget = android.os.Build.MODEL == "SM-X610" && android.os.Build.DEVICE == "gts9fepwifi"
+                val resolution = dm.widthPixels.toString() + " × " + dm.heightPixels.toString()
+                val details = buildString {
+                    appendLine("Detected: " + android.os.Build.MODEL + " / " + android.os.Build.DEVICE)
+                    appendLine("Display: " + resolution + " px · " + dm.densityDpi + " dpi")
+                    appendLine(if (exactTarget) "Profile: Galaxy Tab S9 FE+ (SM-X610) — experimental match" else "Profile: this device has no verified GameXOS PC hardware match")
+                    appendLine("")
+                    appendLine("GameXOS PC System Candidate")
+                    appendLine("Offline ext4 candidate assembled and checksum-verified in CI.")
+                    appendLine("Not boot-tested, not registered in OneOS, and not approved for automatic installation.")
+                    appendLine("The full base image is not in the public release; redistribution permission is still unconfirmed.")
+                    appendLine("")
+                    appendLine("The card reads the current display metrics and uses the app's responsive layout. It does not change Android's system resolution.")
+                }
+                android.app.AlertDialog.Builder(ctx)
+                    .setTitle("GameXOS PC · Experimental")
+                    .setMessage(details)
+                    .setPositiveButton("Public preview details") { _, _ ->
+                        val url = android.net.Uri.parse("https://github.com/GameXOS/OneiOS/releases/tag/gamexos-tablet-pc-preview-3")
+                        ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, url))
+                    }
+                    .setNeutralButton("Candidate Actions artifact") { _, _ ->
+                        val url = android.net.Uri.parse("https://github.com/GameXOS/OneiOS/actions/runs/50321559346")
+                        ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, url))
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }'''
+assert s.count(old)==1, ("PC preview handler not unique",s.count(old))
+s=s.replace(old,new,1)
+ui.write_text(s)
+
