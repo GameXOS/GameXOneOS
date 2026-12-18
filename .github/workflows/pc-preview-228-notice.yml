@@ -1,0 +1,45 @@
+name: OneOS PC Manager 228 - one-time preview announcement
+on:
+  push:
+    branches: [port/gamexos-dual-preview]
+    paths: ['.github/workflows/pc-preview-228-notice.yml']
+permissions:
+  contents: read
+jobs:
+  notice:
+    if: github.event.before == '6a1428f4dee228890b3df488239d891946e3b344' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Confirm preview and public APK before notifying
+        run: |
+          set -euo pipefail
+          url=https://github.com/GameXOS/OneiOS/releases/download/oneos-pc-manager-dev-228/OneOS-PC-Manager-Development.apk
+          curl -fsSL --retry 3 --proto '=https' --proto-redir '=https' https://gamexos.github.io/OneiOS/ -o site.html
+          grep -Fq "$url" site.html
+          grep -Fq 'Windows dual boot is unavailable.' site.html
+          curl -fsSL --retry 3 --proto '=https' --proto-redir '=https' "$url" -o manager.apk
+          echo "1e95c19173575b09476ff7c54ffb1c721ec30dd29190b4ea64078dea7258772b  manager.apk" | sha256sum -c -
+      - name: Send one development notice to the project chat
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request
+          token=os.environ['BOT_TOKEN']
+          if not token: raise SystemExit('Missing Telegram credential')
+          message="""OneOS PC Manager · Android preview 228
+
+          Windows installation and dual boot are not available yet.
+
+          On a Galaxy Tab S9 FE+ Wi-Fi (SM-X610) or Tab A9 Wi-Fi (SM-X110), open Windows ARM64 → Check hardware to view device details and USB IDs. This preview does not include Windows or change your boot settings through that card.
+
+          This is a debug-signed APK. If Android reports a signature conflict, keep your current installation."""
+          payload={'chat_id':'@gamexoschat','text':message,'reply_markup':{'inline_keyboard':[[{'text':'Release and APK','url':'https://github.com/GameXOS/OneiOS/releases/tag/oneos-pc-manager-dev-228'},{'text':'GameXOS Portal','url':'https://gamexos.github.io/OneiOS/#windows-arm64'}]]}}
+          try:
+              request=urllib.request.Request('https://api.telegram.org/bot'+token+'/sendMessage',data=json.dumps(payload).encode(),headers={'Content-Type':'application/json'})
+              with urllib.request.urlopen(request,timeout=25) as res: data=json.load(res)
+              if data.get('ok') is not True:raise ValueError()
+              print('Confirmed message ID:',int(data['result']['message_id']))
+          except Exception as e:raise SystemExit('Unconfirmed Telegram delivery: '+type(e).__name__) from None
+          PY
