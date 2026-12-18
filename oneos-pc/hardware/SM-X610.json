@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "model": "SM-X610",
+  "device": "gts9fepwifi",
+  "product": "Galaxy Tab S9 FE+ Wi-Fi",
+  "soc": {
+    "id": "s5e8835",
+    "vendor": "Samsung",
+    "cpu_architecture": "arm64",
+    "gpu": null
+  },
+  "source": {
+    "profile": "oneos-pc/profiles/SM-X610.json",
+    "upstream_repository": "fahadalijaved/OneOS",
+    "upstream_commit": "02627f8e9f9349a10803b4ac0a454b841071aec4",
+    "note": "Upstream guest-image listing is not proof of a successful boot on this exact device."
+  },
+  "android_inventory": {
+    "ram_bytes": null,
+    "storage_bytes": null,
+    "display": null,
+    "refresh_rates_hz": [],
+    "touch": null,
+    "pen": null,
+    "usb_ids": [],
+    "wifi": null,
+    "bluetooth": null,
+    "kernel_release": null,
+    "android_build": null
+  },
+  "windows_arm64": {
+    "status": "development-only",
+    "uefi": "unverified",
+    "acpi": "unverified",
+    "storage_driver": "unverified",
+    "gpu_driver": "unverified",
+    "display_driver": "unverified",
+    "touch_driver": "unverified",
+    "pen_driver": "unverified",
+    "wifi_driver": "unverified",
+    "bluetooth_driver": "unverified",
+    "audio_driver": "unverified",
+    "power_thermal_drivers": "unverified",
+    "physical_boot_test": "not-recorded",
+    "installation_enabled": false
+  }
+}
