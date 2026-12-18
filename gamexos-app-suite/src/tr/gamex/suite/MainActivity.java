@@ -161,7 +161,7 @@ public final class MainActivity extends Activity {
     private void controls(){
         desc("Android'in gerçek sistem ayarlarını aç. Root veya sistem değiştirme gerektirmez.");
         button("İnternet",()->launch(new Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)));button("Ses",()->launch(new Intent(Settings.Panel.ACTION_VOLUME)));
-        button("Ekran",()->launch(new Intent(Settings.ACTION_DISPLAY_SETTINGS)));button("Bildirimler",()->launch(new Intent(Settings.ACTION_NOTIFICATION_SETTINGS)));
+        button("Ekran",()->launch(new Intent(Settings.ACTION_DISPLAY_SETTINGS)));button("Bildirimler",()->launch(new Intent("android.settings.NOTIFICATION_SETTINGS")));
         button("Bluetooth",()->launch(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));button("Uçak modu",()->launch(new Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS)));
         button("Pil",()->launch(new Intent(Intent.ACTION_POWER_USAGE_SUMMARY)));button("GameXOS Ayarları",()->{Intent i=getPackageManager().getLaunchIntentForPackage("tr.gamex.mobile");if(i==null)launch(new Intent(Settings.ACTION_SETTINGS));else launch(i);});
     }
