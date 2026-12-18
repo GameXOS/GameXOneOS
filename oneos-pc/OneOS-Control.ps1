@@ -38,7 +38,7 @@ function Test-Source {
             if ([string]$detail.Architecture -notin @('12','ARM64') -or ([version]$detail.Version).Build -lt 22000) { throw 'Unexpected Windows architecture or build' }
         }
     }
-    [ordered]@{IsoHashChecked=[bool]$Iso;LoaderHash=(Get-FileHash -LiteralPath $efi).Hash;ImageHash=(Get-FileHash -LiteralPath $images[0]).Hash;InstallationAllowed=$false}
+    [ordered]@{Architecture="ARM64";IsoSHA256=if ($Iso) {$ExpectedSHA256.ToLowerInvariant()} else {$null};IsoHashChecked=[bool]$Iso;LoaderHash=(Get-FileHash -LiteralPath $efi).Hash;ImageHash=(Get-FileHash -LiteralPath $images[0]).Hash;InstallationAllowed=$false}
 }
 function Get-Inventory {
     $pc=Get-CimInstance Win32_ComputerSystem

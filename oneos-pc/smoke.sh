@@ -2,8 +2,11 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 python3 test.py
+cc -std=c11 -Wall -Wextra -Werror menu_test.c -o /tmp/oneos-menu-test
+/tmp/oneos-menu-test
 python3 test_resources.py
 python3 test_x610_audit.py
+python3 test_preflight.py
 python3 x610_audit.py >/dev/null
 python3 test_qemu_acpi.py
 cc -std=c11 -Wall -Wextra -Werror acpi_test.c -o /tmp/oneos-acpi-test
@@ -30,12 +33,14 @@ clang --target=aarch64-windows-msvc -ffreestanding -fshort-wchar -fno-stack-prot
 lld-link /machine:arm64 /subsystem:efi_application /entry:efi_main /nodefaultlib /out:out/OneOS-PC-Lab.efi menu.obj
 python3 check.py --efi out/OneOS-PC-Lab.efi
 bash disk.sh
+python3 verify_lab_gpt.py boot.img
 qemu-system-aarch64 -machine virt -cpu cortex-a57 -m 1024 -nographic -net none -monitor none -qmp unix:lab.qmp,server=on,wait=off -bios /usr/share/qemu-efi-aarch64/QEMU_EFI.fd -drive if=virtio,format=raw,file=boot.img,snapshot=on >out/serial.log 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT
 for i in {1..90}; do
   if grep -Fq 'Recovery returned to parent EFI. No OS launched.' out/serial.log; then
     grep -Fq 'OneOS PC ARM64' out/serial.log
+    grep -Fq 'Timeout: opening Recovery report only.' out/serial.log
     grep -Fq 'Recovery EFI started' out/serial.log
     grep -Fq 'ACPI 2.0 RSDP checksum valid' out/serial.log
     grep -Fq 'XSDT FADT DSDT MADT GTDT checks passed' out/serial.log || { cat out/serial.log; exit 1; }

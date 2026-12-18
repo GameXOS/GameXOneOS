@@ -93,3 +93,31 @@ On Windows it also queries Authenticode. Null means unavailable. The role is
 user-supplied. No verified hardware ID, INF binding, package provenance, license
 or boot test can be inferred from a native ARM64 header or a valid signature.
 No driver is loaded. All installation decisions remain blocked.
+
+### Lab menu and offline preflight
+Arrow keys move the selection. Enter or 1–3 requests a target. Escape exits to
+firmware. The default is the read-only Recovery report. Unapproved selections
+cannot launch or extend the timeout. MENU_SECONDS sets the build-time delay
+from 1 to 60 seconds, falling back to 5. No persistent boot variables change.
+
+For a private review on Python 3.11+, use
+`python x610_preflight.py plan.json disk-copy.img control.json source.iso`.
+Only regular files are accepted. Never upload these inputs to CI. control.json
+is the Windows OneOS-Control.ps1 -Json report from the same mounted ISO with
+-Iso and -ExpectedSHA256. Use a separately trusted source hash. The report is
+local evidence and has no attestation. The ARM64 claim depends on the existing
+Windows loader signature, PE and DISM checks.
+
+The local plan must contain these fields. Unknown values must stay unknown.
+- model, device, soc, controller, external and disk_guid from independent inventory.
+  disk_guid is the canonical lowercase GPT disk UUID of the intended internal disk.
+- sector_bytes (512 or 4096), slot (single, a or b), data_encrypted, charging
+  and battery_percent. Power requires a charger and at least 50% in this lab.
+- start_lba, required_bytes and trusted_iso_sha256 (lowercase hex).
+  The request must fit one unallocated gap. Every occupied partition is protected.
+
+The parser checks both GPT headers and entry arrays, one FAT32 ESP header and
+boot/vbmeta slot names. It cannot establish filesystem health, live slot state,
+actual encryption, UFS driver support or bootability. Metadata is supplied by
+the reviewer. Even consistent evidence ends with exit 2 and installation blocked.
+Tests use a disposable QEMU disk and isolated policy inputs, never a tablet.
