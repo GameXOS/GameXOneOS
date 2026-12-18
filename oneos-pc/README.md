@@ -1,0 +1,46 @@
+# OneOS PC | Windows 11 and Tiny11 ARM64 hardware lab
+
+Development snapshot 0.1. No installation, dual boot, OS image, Android kernel, firmware, driver distribution or recovery writes. The signed Android application is a development Manager build. Its Windows inventory card has no image ID or boot action. The other Android guest cards retain their existing behavior. No device has passed a Windows boot test.
+
+## Board matrix
+
+The copies in profiles/ preserve the Android registry and pinned upstream systems. The model column contains upstream model prefixes. The diagnostic probe accepts only exact strings. A suffix, changed SoC identifier or unrecognized variant must be reviewed independently. Missing fields indicate no evidence. The development pilot is SM-X110. Unsupported means the required platform components are unavailable in this project.
+
+|Model|Device|SoC|Windows status|UEFI / ACPI|Storage / USB / display / touch / Wi-Fi / power|Physical boot|
+|---|---|---|---|---|---|---|
+|SM-X110|gta9wifi|MT8781V/NA|Development|Unavailable|No validated drivers|Untested|
+|SM-X115|gta9|MT8781V/CA|Unsupported|Unavailable|No validated drivers|Untested|
+|SM-X400|gts10litewifi|s5e8835|Unsupported|Unavailable|No validated drivers|Untested|
+|SM-X406|gts10lite|s5e8835|Unsupported|Unavailable|No validated drivers|Untested|
+|SM-X510|gts9fewifi|s5e8835|Unsupported|Unavailable|No validated drivers|Untested|
+|SM-X516|gts9fe|s5e8835|Unsupported|Unavailable|No validated drivers|Untested|
+|SM-X520|gts10fewifi|s5e8855|Unsupported|Unavailable|No validated drivers|Untested|
+|SM-X526|gts10fe|s5e8855|Unsupported|Unavailable|No validated drivers|Untested|
+|SM-X610|gts9fepwifi|s5e8835|Unsupported|Unavailable|No validated drivers|Untested|
+|SM-X620|gts10fepwifi|s5e8855|Unsupported|Unavailable|No validated drivers|Untested|
+|SM-X710|gts9wifi|SM8550|Unsupported|Unavailable|No validated drivers|Untested|
+|SM-X730|gts11wifi|MT6991|Unsupported|Unavailable|No validated drivers|Untested|
+|SM-X910|gts9uwifi|SM8550|Unsupported|Unavailable|No validated drivers|Untested|
+|SM-X930|gts11uwifi|MT6991|Unsupported|Unavailable|No validated drivers|Untested|
+|SM-X936|gts11u|MT6991|Unsupported|Unavailable|No validated drivers|Untested|
+|SM-X940|gts12uwifi|MT6993|Unsupported|Unavailable|No validated drivers|Untested|
+
+## Read-only tools
+
+Use Python 3.11 or newer from a checkout with gamexos-tablet-pc/runtime/profiles.json present. Run python oneos-pc/test.py for mismatch checks. Run python oneos-pc/check.py --board SM-X110 gta9wifi MT8781V/NA to view requirements. A blocked board returns a nonzero exit. The EFI header reader checks architecture and format only.
+
+With a personally authorized device already connected via ADB, python oneos-pc/probe.py --serial SERIAL --out board.json reads Android properties, kernel release, active slot and accessible USB IDs. It neither accesses block devices nor changes boot state. Missing ACPI or EFI visibility from Android does not establish firmware absence. Keep reports private. The Android Manager's informational card relies on the upstream resolved profile and exact model and device names.
+
+On Windows, use OneOS-Control.ps1 for Device Center or -Json for local inventory. USB polling runs only while the window is open. Selected CIM fields exclude account names and device serials. Review exports before sharing. Some queries require elevated privileges. Unavailable results do not establish absence. Only the console inventory was tested in Windows x64 CI. A signed driver record is not an ARM64 compatibility check.
+
+Media checks require a legally obtained Windows 11 Arm64 ISO mounted read-only, the original ISO path via -Iso and a trusted independent -ExpectedSHA256. For an individually built Tiny11 ARM64 image, keep the trusted build digest separately. A folder specified via -MediaRoot omits ISO hash verification. DISM queries may require elevation. The script inspects the EFI signature, architecture and WIM/ESD metadata. None of these checks permit installation or establish the authenticity of all image contents. No Windows license or media is provided.
+
+## Boot and recovery boundaries
+
+Run bash oneos-pc/smoke.sh on Ubuntu with Clang, LLD, QEMU and ArmVirt firmware. The unsigned ARM64 EFI application is for QEMU only. It displays three keyboard choices, refuses untrusted boot targets and returns to firmware after the report. It cannot initialize a Samsung board. Do not flash it or change Secure Boot. No disk writer, partitioning, OS handoff, update agent or automatic recovery is enabled.
+
+backup.py FOLDER PROFILE_ID MANIFEST_SHA256 checks an existing offline backup, never a live disk. The independently authenticated manifest.json must contain profile, slots (one empty suffix or both _a and _b), recovery (dedicated or in-boot), and hashes mapping each exact file name to lowercase SHA-256. Required files include gpt-primary.bin, gpt-backup.bin, boot and vbmeta images with the indicated slot suffixes before .img, plus recovery.img for dedicated recovery. Unsupported layouts stop. Passing hashes do not prove a usable backup or authorize restoration.
+
+## Promotion criteria
+
+Obtain device-specific evidence for firmware, ACPI, storage and input, signed ARM64 drivers and license provenance. Test rollback on isolated hardware before any installation path is considered. Record cold boot, both OS transitions, shutdown, sleep, charging, all radios, USB/dock, external display, audio, storage, updates and recovery separately per board. None have been performed. Do not transfer Android test results between variants or to Windows.

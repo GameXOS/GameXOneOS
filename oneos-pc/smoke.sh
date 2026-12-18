@@ -13,6 +13,9 @@ trap 'kill "$pid" 2>/dev/null || true' EXIT
 for i in {1..90}; do
   if grep -Fq 'RECOVERY REPORT: missing board UEFI' out/serial.log; then
     grep -Fq 'OneOS PC ARM64' out/serial.log
+    kill "$pid"
+    wait "$pid"
+    trap - EXIT
     cd out; sha256sum OneOS-PC-Lab.efi serial.log > SHA256SUMS; sha256sum -c SHA256SUMS
     exit 0
   fi

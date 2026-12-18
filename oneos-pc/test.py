@@ -12,6 +12,13 @@ class Tests(unittest.TestCase):
                 if item!=other:
                     with self.assertRaises(ValueError):match(rows,other['android']['model'],a['codename'],a['chip'])
             with self.assertRaises(ValueError):match(rows,a['model'],a['codename'],'unknown')
+    def test_probe_separates_a9_radios(self):
+        from probe import collect
+        fields={'getprop ro.product.model':'SM-X110','getprop ro.product.device':'gta9wifi','getprop ro.soc.model':'MT8781V/NA'}
+        read=lambda key:fields.get(key,'')
+        self.assertFalse(collect(read)['windows_installation'])
+        fields['getprop ro.soc.model']='MT8781V/CA'
+        with self.assertRaises(ValueError):collect(read)
     def test_kernel_is_not_efi(self):
         with self.assertRaises(ValueError):inspect_efi(Path(__file__))
 if __name__=='__main__':unittest.main()
