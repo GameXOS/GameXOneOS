@@ -29,6 +29,8 @@ from pathlib import Path
 data=Path("out/Recovery.efi").read_bytes()
 Path("child.inc").write_text("static unsigned char recovery[]={"+",".join(map(str,data))+"};")
 PYGEN
+cc -std=c11 -fshort-wchar -Wall -Wextra -Werror menu_loop_test.c -o /tmp/oneos-menu-loop-test
+/tmp/oneos-menu-loop-test
 clang --target=aarch64-windows-msvc -ffreestanding -fshort-wchar -fno-stack-protector -Wall -Werror -c menu.c -o menu.obj
 lld-link /machine:arm64 /subsystem:efi_application /entry:efi_main /nodefaultlib /out:out/OneOS-PC-Lab.efi menu.obj
 python3 check.py --efi out/OneOS-PC-Lab.efi
