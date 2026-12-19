@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "model": "SM-X610",
+  "codename": "gts9fepwifi",
+  "board": "erd8835",
+  "soc": "s5e8835",
+  "firmware": "X610XXUGFZK4",
+  "android_reported": 17,
+  "api_reported": 37,
+  "kernel": "5.15.197",
+  "ram_gb_reported": 8,
+  "cpu": {
+    "architecture": "aarch64",
+    "clusters": [
+      {
+        "core": "Cortex-A78",
+        "count": 4,
+        "max_mhz": 2400
+      },
+      {
+        "core": "Cortex-A55",
+        "count": 4,
+        "max_mhz": 2000
+      }
+    ]
+  },
+  "gpu": {
+    "model": "Mali-G68 MP5",
+    "vulkan_android": "1.3",
+    "opengl_es_android": "3.2"
+  },
+  "storage": {
+    "model": "KM8L9001JM-B624"
+  },
+  "display": {
+    "panel": "CSO_87F234",
+    "width": 2560,
+    "height": 1600,
+    "refresh_hz": [
+      30,
+      60,
+      90
+    ]
+  },
+  "touch": {
+    "driver": "himax_tp",
+    "bus": "spi0.0"
+  },
+  "pen": {
+    "driver": "wacom_w90xx",
+    "bus": "i2c-0",
+    "address": "0x56"
+  },
+  "audio": {
+    "card": "ExynosSound",
+    "amplifier": "cs35l45"
+  },
+  "power": {
+    "pmic": [
+      "s2mpu15",
+      "s2mpu16"
+    ],
+    "charger": [
+      "sm5440",
+      "sm5714"
+    ],
+    "usb_pd": "usbpd-sm5714"
+  },
+  "pogo": "stm32_pogo_i2c",
+  "fingerprint": "gw39b",
+  "sensors": [
+    "LSM6DSOTR",
+    "AK09918C",
+    "VEML3235O"
+  ],
+  "camera": [
+    "HI847",
+    "HI1337",
+    "IMX355"
+  ],
+  "source": "User supplied Device Info HW screenshots; reported values, not independent hardware validation",
+  "limitations": [
+    "Exact touch controller silicon ID unknown",
+    "No Windows driver or ACPI resource validation",
+    "No firmware or kernel command line copied"
+  ],
+  "physical_installation_allowed": false
+}
