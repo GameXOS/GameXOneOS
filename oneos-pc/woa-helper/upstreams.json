@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "target": "SM-X610",
+  "mode": "reference-only",
+  "physical_installation_allowed": false,
+  "upstreams": [
+    {
+      "repository": "https://github.com/GameXOS/woa-helper-for-gamexos",
+      "commit": "d90a01eccdd36bbe9755dbbcf8259513b8c2efdd",
+      "license": "No license file found in inspected tree; permission review required",
+      "import_allowed": false,
+      "reference_paths": [
+        "readme.md",
+        "app/src/main/kotlin/com/woa/helper/main/Device.kt"
+      ],
+      "purpose": "Device detection and manager design reference"
+    },
+    {
+      "repository": "https://github.com/GameXOS/WOA-Tools-for-GameXOS",
+      "commit": "387a00f6e5855e2f947a57f0021239bd46bc6fb6",
+      "license": "Custom; free redistribution with credit and Telegram link; no reverse engineering without permission",
+      "source_available": false,
+      "import_allowed": false,
+      "credit": "WOA Tools Official",
+      "official_channel": "https://t.me/woatools",
+      "purpose": "External tool inventory"
+    }
+  ],
+  "verified_board_artifacts": [],
+  "notes": "No executable or firmware imported; no board compatibility established."
+}
