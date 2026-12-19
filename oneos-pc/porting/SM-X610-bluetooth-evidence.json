@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "model": "SM-X610",
+  "source": "Device Info HW screenshot supplied by user",
+  "bluetooth_version_reported": "5",
+  "android_reported_capabilities": {
+    "ble": true,
+    "peripheral_mode": true,
+    "multiple_advertisement": true,
+    "offloaded_filtering": true,
+    "offloaded_scan_batching": true,
+    "le_2m_phy": true,
+    "le_coded_phy": true,
+    "le_extended_advertising": true,
+    "le_periodic_advertising": true,
+    "le_max_advertising_data_length_bytes": 1650,
+    "le_audio": false,
+    "le_audio_broadcast": false,
+    "le_audio_broadcast_assistant": false
+  },
+  "controller_model": null,
+  "transport": null,
+  "windows_arm64_driver_verified": false,
+  "physical_installation_allowed": false
+}
