@@ -1,0 +1,66 @@
+name: GameXOS SM-X610 Input Lab APK (Android diagnostics)
+on:
+  workflow_dispatch:
+  push:
+    branches: [port/gamexos-dual-preview]
+    paths:
+      - 'sm-x610-input-lab/**'
+      - '.github/workflows/sm-x610-input-lab.yml'
+      - 'oneos-pc/porting/input/**'
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compile, test and sign local Android input diagnostic
+        run: |
+          bash sm-x610-input-lab/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GameXOS-SM-X610-Input-Lab-APK
+          path: |
+            sm-x610-input-lab/out/GameXOS-SM-X610-Input-Lab-0.1.apk
+            sm-x610-input-lab/out/SHA256SUMS
+          if-no-files-found: error
+  emulator:
+    needs: apk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: GameXOS-SM-X610-Input-Lab-APK
+          path: lab
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          script: |
+            adb install lab/GameXOS-SM-X610-Input-Lab-0.1.apk
+            adb shell am start -W -n tr.gamexos.x610inputlab/.LabActivity
+            adb shell uiautomator dump /sdcard/window.xml
+            adb exec-out cat /sdcard/window.xml > window.xml
+            grep -F 'Yerel C çekirdeği hazır' window.xml
+            grep -F 'Windows kurulumu kapalı' window.xml
+            bounds="$(sed -n 's/.*content-desc="Dokunmatik ve kalem test alanı"[^>]*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' window.xml)"
+            read -r x1 y1 x2 y2 <<< "$bounds"
+            test -n "$x2" && test -n "$y2"
+            adb shell input tap "$(( (x1+x2)/2 ))" "$(( (y1+y2)/2 ))"
+            adb shell uiautomator dump /sdcard/window.xml
+            adb exec-out cat /sdcard/window.xml > after-input.xml
+            grep -E 'Temas kareleri: [1-9][0-9]*' after-input.xml
+            grep -F 'Reddedilen: 0' after-input.xml
