@@ -1,0 +1,69 @@
+{
+  "model": "SM-X610",
+  "source": "User Device Info HW photographs",
+  "display": {
+    "reported_landscape": [
+      2560,
+      1600
+    ],
+    "reported_modes": [
+      {
+        "width": 1600,
+        "height": 2560,
+        "hz": 90
+      },
+      {
+        "width": 1600,
+        "height": 2560,
+        "hz": 60
+      },
+      {
+        "width": 1600,
+        "height": 2560,
+        "hz": 30
+      }
+    ],
+    "panel_label": "SAM samsung lcd",
+    "ppi": 245,
+    "android_density_dpi": 340,
+    "hdr": [
+      "HDR10",
+      "HLG"
+    ],
+    "wide_color_gamut": true
+  },
+  "android_codec_inventory": {
+    "exynos_video_encode": [
+      "h264",
+      "hevc",
+      "vp8",
+      "vp9"
+    ],
+    "exynos_video_decode": [
+      "h264",
+      "hevc",
+      "vp8",
+      "vp9"
+    ],
+    "android_software_audio": [
+      "aac",
+      "flac",
+      "mp3",
+      "opus",
+      "vorbis",
+      "amrnb",
+      "amrwb",
+      "g711"
+    ],
+    "android_software_video_decode": [
+      "av1"
+    ]
+  },
+  "usb": "No attached devices reported in screenshot",
+  "limitations": [
+    "No panel timing or controller register evidence",
+    "No Windows driver validation",
+    "No physical audio codec hardware ID"
+  ],
+  "physical_installation_allowed": false
+}
