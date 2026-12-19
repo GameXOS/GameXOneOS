@@ -1,0 +1,35 @@
+{
+  "model": "SM-X610",
+  "soc": "s5e8835",
+  "installation_allowed": false,
+  "sources": [
+    {
+      "repo": "Project-Silicium/Mu-Silicium",
+      "revision": "01ab3b326166a2f04d505b655bea8e755560a3b2",
+      "scope": "UEFI reference",
+      "board_compatibility_verified": false,
+      "import_approved": false
+    },
+    {
+      "repo": "ntdevlabs/exynos9810-woa",
+      "revision": "6e2cacf15f6b99b198ed12ad242da69eb2259bac",
+      "scope": "foreign SoC driver reference",
+      "board_compatibility_verified": false,
+      "import_approved": false
+    },
+    {
+      "repo": "Mesa-Labs-Archive/android_kernel_samsung_s5e8835",
+      "revision": "ed39d840e85ab23495efb36001d0cd792862c5c6",
+      "scope": "Android hardware evidence",
+      "board_compatibility_verified": false,
+      "import_approved": false
+    },
+    {
+      "repo": "microsoft/Windows-driver-samples",
+      "revision": "bc620750290b6bd463a8168ade5e54255ab9cac7",
+      "scope": "WDK examples",
+      "board_compatibility_verified": false,
+      "import_approved": false
+    }
+  ]
+}
