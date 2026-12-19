@@ -1,0 +1,38 @@
+name: GameXOS Windows ARM64 offline deployment installer
+on:
+  workflow_dispatch:
+  push:
+    branches: [port/gamexos-dual-preview]
+    paths:
+      - 'oneos-pc/windows-installer/**'
+      - '.github/workflows/sm-x610-windows-installer.yml'
+permissions:
+  contents: read
+jobs:
+  installer:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate actual new virtual disk layout and refusal gates
+        run: |
+          $ErrorActionPreference='Stop'
+          & .\oneos-pc\windows-installer\Test-Installer.ps1
+      - name: Package verified installer source (no OS image)
+        run: |
+          $ErrorActionPreference='Stop'
+          $out=New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\gamexos-installer-out"
+          $files=@('Install-GameXOS-Windows.ps1','VirtualDisk.psm1','README.md','Test-Installer.ps1')
+          foreach($file in $files) { Copy-Item -LiteralPath "oneos-pc\windows-installer\$file" -Destination $out.FullName }
+          $hashes=foreach($file in $files) { $h=Get-FileHash -LiteralPath (Join-Path $out.FullName $file) -Algorithm SHA256; "$($h.Hash.ToLowerInvariant())  $file" }
+          $hashes | Set-Content -LiteralPath (Join-Path $out.FullName 'SHA256SUMS') -Encoding ASCII
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GameXOS-Windows-ARM64-Offline-Installer
+          path: ${{ runner.temp }}/gamexos-installer-out/*
+          if-no-files-found: error
