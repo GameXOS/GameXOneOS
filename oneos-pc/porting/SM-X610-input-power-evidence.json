@@ -1,0 +1,84 @@
+{
+  "model": "SM-X610",
+  "source": "User Device Info HW photographs",
+  "input": {
+    "touch": {
+      "name": "sec_touchscreen",
+      "bus": "SPI",
+      "controller": "0x13810000",
+      "device": "spi0.0",
+      "observed_event": "event6"
+    },
+    "pen": {
+      "name": "sec_e-pen",
+      "bus": "I2C",
+      "controller": "0x13870000",
+      "address": "0x56",
+      "observed_event": "event7"
+    },
+    "power_keys": {
+      "name": "s2mpu15-power-keys",
+      "parent": "acpm_mfd_bus@11960000",
+      "i2c_address": "0x1f"
+    },
+    "other": [
+      "gpio_keys",
+      "hall_wacom",
+      "hall",
+      "hall_logical",
+      "grip_sensor",
+      "grip_sensor_wifi"
+    ]
+  },
+  "network": {
+    "wifi_reported": [
+      "802.11ax",
+      "5 GHz",
+      "6 GHz",
+      "WPA3",
+      "Wi-Fi Direct"
+    ],
+    "bluetooth_reported": [
+      "Bluetooth 5",
+      "BLE",
+      "2M PHY",
+      "Coded PHY"
+    ],
+    "le_audio_reported": false
+  },
+  "power": {
+    "observed_rail_names": [
+      "vdd_int",
+      "vdd_mif",
+      "vdd_npu",
+      "vdd_g3d1",
+      "vdd_g3d2",
+      "lcd_vddi",
+      "lcd_bl_en",
+      "ddi-blic"
+    ],
+    "policy": "Observation only; not voltage programming values"
+  },
+  "storage": {
+    "observed_partitions": [
+      "boot",
+      "init_boot",
+      "vendor_boot",
+      "recovery",
+      "dtbo",
+      "vbmeta",
+      "vbmeta_system",
+      "super",
+      "userdata",
+      "efs"
+    ],
+    "policy": "Preserve all physical partitions"
+  },
+  "limitations": [
+    "Controller addresses inferred from Android sysfs names; cross-check DTS before use",
+    "IRQ, clocks, reset, pinctrl and exact touchscreen IC unverified",
+    "Wi-Fi and Bluetooth chipset IDs unknown",
+    "No native Windows test"
+  ],
+  "physical_installation_allowed": false
+}
