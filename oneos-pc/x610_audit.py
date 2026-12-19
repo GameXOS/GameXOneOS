@@ -89,7 +89,7 @@ def review(profile, board, files):
     android = board["android_inventory"]
     drivers = {}
     for role in REQUIRED:
-        drivers[role] = {"profile_status": hw["drivers"][role],
+        drivers[role] = {"profile_status": hw["drivers"].get(role, "unverified"),
                          "windows_hardware_id": None, "verified_source": None,
                          "candidate": candidate(files[role]) if role in files else None}
     return {"model": identity[0], "status": w["status"], "installation_allowed": False,
