@@ -34,7 +34,8 @@ Explicit virtual image preparation (NOT for the tablet):
 The installer creates a unique output subdirectory and a new expandable VHDX.
 It refuses pre-existing images, physical disks, nonmatching partition IDs,
 boot/system disks and reparse-point paths. It creates a 512 MiB FAT32 ESP,
-16 MiB MSR and NTFS Windows partition inside the virtual disk only. No recovery
+MSR (16 MiB or the larger Windows-created reservation, up to 128 MiB)
+and NTFS Windows partition inside the virtual disk only. No recovery
 partition is generated; this is a VM preparation layout, not an OEM layout.
 DISM verifies integrity and applies the user's real Windows media. BCDBoot
 creates the BCD in the virtual ESP without adding an NVRAM boot entry.
