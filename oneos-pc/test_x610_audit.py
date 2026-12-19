@@ -20,6 +20,15 @@ class Evidence(unittest.TestCase):
             self.assertIsNone(driver["windows_hardware_id"])
             self.assertIsNone(driver["verified_source"])
 
+    def test_latest_android_capture_is_not_windows_evidence(self):
+        data = review(self.p, self.b, {})
+        self.assertEqual(data["android_capture"]["date"], "2026-12-18")
+        self.assertEqual(data["latest_android_capture"]["date"], "2026-12-19")
+        self.assertIsNone(data["latest_android_capture"]["locked"])
+        self.assertIn("Mali-G68 MP5", data["drivers"]["gpu"]["android_observations"])
+        self.assertIsNone(data["drivers"]["gpu"]["verified_source"])
+        self.assertFalse(data["installation_allowed"])
+
     def test_board_mismatch(self):
         self.b["soc"]["id"] = "other"
         with self.assertRaises(ValueError):

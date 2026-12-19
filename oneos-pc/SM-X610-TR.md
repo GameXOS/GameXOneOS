@@ -7,8 +7,10 @@ ACPI tablolarını tablete yazma. Önyükleyici kilidini ve doğrulama ayarları
 ## Neyi doğruladık?
 
 [Android envanteri](hardware/SM-X610.json) SM-X610, gts9fepwifi ve s5e8835
-eşleşmesini gösteriyor. X610XXUGFZK4 Android derlemesinde **önyükleyici kilitli** ve Android doğrulanmış açılış değeri
-`green`. Bu gözlem Windows UEFI Secure Boot durumunu belirlemiyor.
+eşleşmesini gösteriyor. **18 Aralık tarihli** X610XXUGFZK4 probunda önyükleyici
+kilitli ve Android doğrulanmış açılış değeri `green`. 19 Aralık fotoğrafları
+güncel kilit veya doğrulanmış açılış durumunu kanıtlamıyor. İki gözlem de
+Windows UEFI Secure Boot durumunu belirlemiyor.
 `13500000.ufs` Android tarafındaki denetleyici adıdır. Windows UFS sürücüsü
 bu bilgiyle doğrulanamaz.
 
@@ -19,6 +21,36 @@ tek seferlik seçim ve döngü denetimi bellekte çalıştı. Sanal diskin özet
 değişmedi. Gerçek tablet yedeği alınmadı ve geri yükleme denenmedi.
 [OneOS'un bu sürümü](https://github.com/fahadalijaved/OneOS/blob/02627f8e9f9349a10803b4ac0a454b841071aec4/README.md)
 One UI çekirdeğini paylaşıyor. Bağımsız OneOS önyükleyicisi doğrulanmadı.
+
+## 19 Aralık cihaz gözlemleri
+
+[Ayrıntılı ayıklanmış envanter](hardware/SM-X610.json) Android'de görülen
+bileşenleri ayrı bir gözlem olarak taşır. Windows sürücü durumları değişmedi.
+
+| Bileşen | Android'de bildirilen |
+|---|---|
+| Ekran | 2560 × 1600, 90/60/30 Hz, HDR10/HLG |
+| GPU | Mali-G68 MP5, Vulkan 1.3 |
+| Dokunmatik / kalem | sec_touchscreen (SPI), sec_e-pen (I²C) |
+| UFS | KM8L9001JM-B624 |
+| Güç | S2MPU15 / S2MPU16 |
+| Ağ | Wi-Fi 6E ve Bluetooth 5 bildirildi; 6 GHz ve kulaklık testi yapılmadı |
+| Medya | Exynos H.264/HEVC/VP8/VP9 bileşenleri, ExynosSound |
+| USB | Bağlı cihaz görülmedi; host testi yapılmadı |
+
+18 Aralık envanterindeki 45 Hz modu yeni fotoğrafta listelenmedi; ölçümler
+birleştirilmedi. Android bölüm adları ve seçili boyutlar gerçek GPT doğrulaması,
+ayrılmamış alan veya kurulum planı değildir.
+
+[Arşivlenmiş s5e8835 Linux çekirdeğinde](https://github.com/Mesa-Labs-Archive/android_kernel_samsung_s5e8835/tree/ed39d840e85ab23495efb36001d0cd792862c5c6)
+UFS, DWC3, ekran, ağ, PMIC ve kamera kaynak yolları araştırma amaçlı
+belirlendi. FZK4 ile birebir eşleşme ve Windows sürücü uyumluluğu doğrulanmadı.
+Linux kodu WDK projesine aktarılmadı. **Windows ARM64: 0/18 sürücü doğrulandı.**
+
+Sürücü CI'si artık envanter doğrulamasını derlemeden ayırır:
+kaynak yoksa push yalnızca kanıt kontrolünü çalıştırır, Windows derleme işi
+atlanır; manuel derleme gerçek kaynak bulunamazsa açıkça başarısız olur.
+Başarılı kanıt kontrolü hiçbir zaman sürücü derlenmiş anlamına gelmez.
 
 ## Fiziksel denemeden önce gereken kanıtlar
 

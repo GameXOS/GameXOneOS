@@ -87,15 +87,22 @@ def review(profile, board, files):
             w["status"] != "Development"):
         raise ValueError("unexpected enablement")
     android = board["android_inventory"]
+    observation = board.get("android_observation_2026_12_19", {})
+    observed = observation.get("driver_observations", {})
     drivers = {}
     for role in REQUIRED:
         drivers[role] = {"profile_status": hw["drivers"].get(role, "unverified"),
                          "windows_hardware_id": None, "verified_source": None,
+                         "android_observations": observed.get(role, []),
                          "candidate": candidate(files[role]) if role in files else None}
     return {"model": identity[0], "status": w["status"], "installation_allowed": False,
-            "android_capture": {"build": android["build_fingerprint"].split("/")[-2].split(":")[0],
+            "android_capture": {"date": "2026-12-18", "build": android["build_fingerprint"].split("/")[-2].split(":")[0],
                                 "locked": android["bootloader_locked"],
                                 "verified_boot": android["verified_boot"]},
+            "latest_android_capture": {"date": observation.get("date"),
+                                       "scope": observation.get("scope"),
+                                       "build": observation.get("firmware_reported"),
+                                       "locked": None, "verified_boot": None},
             "platform": {"uefi": hw["uefi"], "acpi": hw["acpi"],
                          "oneos_independent_loader": None, "physical_boot": hw["physical_boot_test"]},
             "drivers": drivers}

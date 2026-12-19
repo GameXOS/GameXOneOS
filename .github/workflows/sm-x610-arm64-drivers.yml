@@ -5,12 +5,57 @@ on:
     branches: [port/gamexos-dual-preview]
     paths:
       - 'oneos-pc/drivers/SM-X610/**'
+      - 'oneos-pc/hardware/SM-X610.json'
+      - 'oneos-pc/profiles/SM-X610.json'
       - '.github/workflows/sm-x610-arm64-drivers.yml'
 permissions:
   contents: read
 jobs:
-  build:
+  readiness:
+    name: Board evidence check (not a driver build)
     if: github.ref == 'refs/heads/port/gamexos-dual-preview'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      has_sources: ${{ steps.evidence.outputs.has_sources }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify Android evidence remains separate from Windows readiness
+        id: evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          jq -e --slurpfile profile oneos-pc/profiles/SM-X610.json '
+            . as $b | $profile[0] as $p |
+            ($b.model == "SM-X610" and $b.device == "gts9fepwifi" and $b.soc.id == "s5e8835") and
+            ($p.android.model == $b.model and $p.android.codename == $b.device and $p.android.chip == $b.soc.id) and
+            ($b.windows_arm64.installation_enabled == false and $p.windows.installation == false) and
+            ($b.windows_arm64.status == "development-only" and $p.windows.status == "Development") and
+            ($b.windows_arm64.uefi == "unverified" and $b.windows_arm64.acpi == "unverified") and
+            ($p.windows.uefi == null and $p.windows.acpi == null and $p.windows.physical_tests == []) and
+            ($b.windows_arm64.physical_boot_test == "not-recorded") and
+            ($b.windows_arm64.drivers | length == 18 and all(.[]; . == "unverified")) and
+            ($p.windows.drivers | all(.[]; . == null)) and
+            (($b.windows_arm64.drivers | keys) == ($p.windows.drivers | keys)) and
+            ($b.android_observation_2026_12_19.scope == "android-only") and
+            ($b.android_observation_2026_12_19.current_bootloader_locked == null) and
+            (($b.android_observation_2026_12_19.driver_observations | keys) == ($b.windows_arm64.drivers | keys)) and
+            ($b.linux_reference.status == "research-only" and ($b.linux_reference.commit | test("^[0-9a-f]{40}$")))
+          ' oneos-pc/hardware/SM-X610.json
+          sources="$(git ls-files -- oneos-pc/drivers/SM-X610)"
+          if grep -Eiq '\.(c|cpp)$' <<< "$sources"; then
+            echo 'has_sources=true' >> "$GITHUB_OUTPUT"
+            echo 'Source files present; compilation and hardware compatibility are not yet established.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'has_sources=false' >> "$GITHUB_OUTPUT"
+            echo 'Driver compilation BLOCKED: no C/C++ driver source. Push checks evidence only; manual build fails explicitly.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo 'Windows drivers: 0/18 verified. Installation disabled; no device write or package.' >> "$GITHUB_STEP_SUMMARY"
+  build:
+    needs: readiness
+    if: github.ref == 'refs/heads/port/gamexos-dual-preview' && (github.event_name == 'workflow_dispatch' || needs.readiness.outputs.has_sources == 'true')
     runs-on: windows-2022
     timeout-minutes: 30
     defaults:

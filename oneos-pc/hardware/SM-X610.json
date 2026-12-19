@@ -144,5 +144,646 @@
     "stage_directory_present": true,
     "session_boot_test": "not-performed",
     "note": "Probe inventory only. This does not establish that a guest image boots or that Windows ARM64 can boot."
+  },
+  "android_observation_2026_12_19": {
+    "date": "2026-12-19",
+    "scope": "android-only",
+    "method": "Manual transcription of user-provided Device Info HW photographs; reported values, not independently hardware-tested.",
+    "firmware_reported": "X610XXUGFZK4",
+    "kernel_reported": "5.15.197-android13-3-34492332",
+    "current_bootloader_locked": null,
+    "current_verified_boot": null,
+    "note": "The 18 December capture is retained separately. The latest photos do not establish the current bootloader lock or verified boot state.",
+    "gpu": {
+      "name": "Mali-G68 MP5",
+      "vendor": "ARM",
+      "opengl_es_reported": "3.2",
+      "vulkan_reported": "1.3",
+      "driver_family_reported": "r38p1",
+      "frequency_range_mhz_reported": [
+        552,
+        949
+      ],
+      "extensions_count_reported": 105
+    },
+    "display": {
+      "panel_label_reported": "CSO_87F234",
+      "resolution_landscape": [
+        2560,
+        1600
+      ],
+      "modes_reported": [
+        {
+          "width": 1600,
+          "height": 2560,
+          "hz": 30
+        },
+        {
+          "width": 1600,
+          "height": 2560,
+          "hz": 60
+        },
+        {
+          "width": 1600,
+          "height": 2560,
+          "hz": 90
+        }
+      ],
+      "diagonal_inches_reported": [
+        12.34,
+        12.36
+      ],
+      "ppi_reported": 245,
+      "hdr_reported": [
+        "HDR10",
+        "HLG"
+      ],
+      "wide_color_gamut_reported": true,
+      "edid_model_reported": "SAM samsung lcd",
+      "edid_date_reported": "2020-04",
+      "note": "Panel label transcribed visually; timing, connector, DSI lane and power details are not established."
+    },
+    "storage_model_reported": "KM8L9001JM-B624",
+    "ram_gb_reported": 8,
+    "partition_observation": {
+      "selected_names_and_sizes": [
+        {
+          "name": "boot",
+          "size_bytes": 67108864
+        },
+        {
+          "name": "init_boot",
+          "size_bytes": 16777216
+        },
+        {
+          "name": "vendor_boot",
+          "size_bytes": 33554432
+        },
+        {
+          "name": "recovery",
+          "size_bytes": 100663296
+        },
+        {
+          "name": "vbmeta",
+          "size_bytes": 65536
+        },
+        {
+          "name": "vbmeta_system",
+          "size_bytes": 65536
+        },
+        {
+          "name": "super",
+          "size_bytes": 12717129728
+        },
+        {
+          "name": "userdata",
+          "size_bytes": 112700948480
+        }
+      ],
+      "validated_gpt": false,
+      "unallocated_space_bytes": null
+    },
+    "reported_devices": [
+      {
+        "label": "himax_tp",
+        "bus": "spi",
+        "device": "spi0.0",
+        "role": "touchscreen"
+      },
+      {
+        "label": "wacom_w90xx",
+        "bus": "i2c",
+        "device": "0-0056",
+        "role": "pen research"
+      },
+      {
+        "label": "cs35l45",
+        "bus": "i2c",
+        "device": "1-0031",
+        "role": "audio research"
+      },
+      {
+        "label": "sm5714",
+        "bus": "i2c",
+        "device": "2-0049",
+        "role": "charging research"
+      },
+      {
+        "label": "A96T396",
+        "bus": "i2c",
+        "device": "3-0020"
+      },
+      {
+        "label": "A96T396_WIFI",
+        "bus": "i2c",
+        "device": "3-0021"
+      },
+      {
+        "label": "sm5440-charger",
+        "bus": "i2c",
+        "device": "4-0063",
+        "role": "charging"
+      },
+      {
+        "label": "is_eeprom_i2c",
+        "bus": "i2c",
+        "device": "5-0058"
+      },
+      {
+        "label": "HI1337",
+        "bus": "i2c",
+        "device": "6-0021",
+        "role": "camera research"
+      },
+      {
+        "label": "stm32_pogo_i2c",
+        "bus": "i2c",
+        "device": "7-002a",
+        "role": "pogo accessory research"
+      },
+      {
+        "label": "usbpd-sm5714",
+        "bus": "i2c",
+        "device": "8-0033",
+        "role": "USB power delivery research"
+      },
+      {
+        "label": "IMX355",
+        "bus": "i2c",
+        "device": "9-001a",
+        "role": "camera research"
+      },
+      {
+        "label": "HI847",
+        "bus": "i2c",
+        "device": "10-0021",
+        "role": "camera research"
+      },
+      {
+        "label": "is_otprom_i2c",
+        "bus": "i2c",
+        "device": "10-0001"
+      },
+      {
+        "label": "s2mpu15",
+        "bus": "i2c",
+        "device": "11-001f",
+        "role": "power research"
+      },
+      {
+        "label": "s2mpu16",
+        "bus": "i2c",
+        "device": "12-002f",
+        "role": "power research"
+      },
+      {
+        "label": "gw39b",
+        "role": "fingerprint reported"
+      },
+      {
+        "label": "LSM6DSOTR",
+        "role": "accelerometer and gyroscope reported"
+      },
+      {
+        "label": "VEML3235O",
+        "role": "ALS/PS reported; exact final character needs confirmation"
+      },
+      {
+        "label": "AK09918C",
+        "role": "magnetometer reported"
+      }
+    ],
+    "reported_android_driver_names": {
+      "display_gpu": [
+        "exynos-drm",
+        "exynos-drmdecon",
+        "exynos-drmdpp",
+        "exynos-drmdsim",
+        "exynos-mipi-phy",
+        "panel-drv",
+        "mali",
+        "exynos-writeback"
+      ],
+      "storage_usb": [
+        "exynos-ufs",
+        "exynos-dwc3",
+        "phy_exynos_usbdrd"
+      ],
+      "audio": [
+        "exynos8835-audio",
+        "abox",
+        "abox-core",
+        "abox-dma",
+        "abox-rdma",
+        "abox-wdma",
+        "cirrus-amp",
+        "samsung-vts",
+        "samsung-vts-dma"
+      ],
+      "network": [
+        "scsc_wlbt",
+        "SCSC_BT_QOS"
+      ],
+      "power_platform": [
+        "s2mpu15-regulator",
+        "s2mpu16-regulator",
+        "s2mpu15-gpadc",
+        "s2mpu15-power-keys",
+        "s2mpu15-rtc",
+        "exynos-tmu",
+        "sec-battery",
+        "samsung-pinctrl",
+        "s5e8835_clock",
+        "psci-cpuidle",
+        "psci-cpuidle-domain",
+        "samsung-sysmmu",
+        "exynos-npu"
+      ],
+      "camera_media": [
+        "FIMC-IS-SENSOR-MODULE",
+        "Sensor-PAF-PDP",
+        "exynos-is",
+        "exynos-is-sensor",
+        "exynos-mipi-phy-csi",
+        "pablo-camif-subblks",
+        "pablo-gdc",
+        "pablo-icpu",
+        "pablo-iommu-group",
+        "pablo-lib",
+        "pablo-votf",
+        "mfc-core",
+        "s5p-mfc",
+        "exynos-jpeg",
+        "exynos5-scaler"
+      ],
+      "other": [
+        "exynos5-hsi2c",
+        "s3c64xx-spi",
+        "gnss_interface",
+        "gnss_mailbox",
+        "goodix_fp",
+        "gpio-keys",
+        "hall_ic",
+        "hall_logical",
+        "nanohub-ipc"
+      ]
+    },
+    "input_devices": [
+      {
+        "name": "gpio_keys",
+        "bus_code": "0019"
+      },
+      {
+        "name": "s2mpu15-power-keys",
+        "bus_code": "0018"
+      },
+      {
+        "name": "meta_event"
+      },
+      {
+        "name": "hall_wacom"
+      },
+      {
+        "name": "hall"
+      },
+      {
+        "name": "hall_logical"
+      },
+      {
+        "name": "sec_touchscreen",
+        "bus": "SPI",
+        "device": "spi0.0"
+      },
+      {
+        "name": "sec_e-pen",
+        "bus": "I2C",
+        "device": "0-0056"
+      },
+      {
+        "name": "grip_sensor"
+      },
+      {
+        "name": "grip_notifier"
+      },
+      {
+        "name": "grip_sensor_wifi"
+      },
+      {
+        "name": "grip_notifier"
+      }
+    ],
+    "camera": {
+      "sensor_inventory_reported": [
+        {
+          "label": "imx355",
+          "vendor": "Sony",
+          "mp_reported": 8
+        },
+        {
+          "label": "hi1337",
+          "vendor": "Hynix",
+          "mp_reported": 13
+        }
+      ],
+      "supported_labels_reported": [
+        "hi847",
+        "hi1337",
+        "imx355"
+      ],
+      "android_logical_camera_modes_reported": [
+        {
+          "id": "0",
+          "facing": "BACK",
+          "resolution": [
+            3264,
+            2448
+          ]
+        },
+        {
+          "id": "1",
+          "facing": "FRONT",
+          "resolution": [
+            2368,
+            1776
+          ]
+        },
+        {
+          "id": "2",
+          "facing": "BACK",
+          "resolution": [
+            3264,
+            2448
+          ]
+        },
+        {
+          "id": "3",
+          "facing": "FRONT",
+          "resolution": [
+            4000,
+            3000
+          ]
+        },
+        {
+          "id": "58",
+          "facing": "BACK",
+          "resolution": [
+            3264,
+            2448
+          ]
+        }
+      ],
+      "note": "Multiple Android camera IDs do not demonstrate multiple separate physical sensors. Sensor-to-ID mapping and ISP requirements are unverified."
+    },
+    "audio_card_reported": "ExynosSound",
+    "pmic": {
+      "controllers_reported": [
+        "s2mpu15",
+        "s2mpu16"
+      ],
+      "rail_groups_seen": [
+        "CPU",
+        "GPU",
+        "NPU",
+        "memory",
+        "display/backlight",
+        "camera",
+        "LDO",
+        "storage"
+      ],
+      "note": "Runtime display of rail states only. No regulator programming, voltage limits or power sequence verified."
+    },
+    "wifi": {
+      "standard_reported": "Wi-Fi 6E / 802.11ax",
+      "bands_reported_ghz": [
+        2.4,
+        5,
+        6
+      ],
+      "wifi_direct_reported": true,
+      "wpa3_reported": true,
+      "actual_6ghz_tested": false,
+      "chipset": null,
+      "android_driver_candidate": "scsc_wlbt"
+    },
+    "bluetooth": {
+      "version_reported": "5",
+      "ble": true,
+      "le_2m_phy": true,
+      "le_coded_phy": true,
+      "extended_advertising": true,
+      "periodic_advertising": true,
+      "le_audio_reported": false,
+      "le_audio_broadcast_reported": false,
+      "le_audio_broadcast_assistant_reported": false,
+      "headphones_tested_this_session": false,
+      "user_note": "User reports audio works; no Bluetooth headset paired during this capture. Classic audio and LE Audio are separate."
+    },
+    "usb": {
+      "attached_devices_found": false,
+      "source": "Device Info HW USB tab; no devices found",
+      "controller_driver_candidates": [
+        "exynos-dwc3",
+        "phy_exynos_usbdrd"
+      ],
+      "host_peripheral_tested": false,
+      "note": "No attached devices observed during this capture. USB host, external display, speeds and Windows support remain unverified."
+    },
+    "sensors": {
+      "physical_reported": [
+        {
+          "type": "accelerometer",
+          "name": "LSM6DSOTR",
+          "vendor": "STM",
+          "max_range": 78.4532,
+          "unit": "m/s²"
+        },
+        {
+          "type": "gyroscope",
+          "name": "LSM6DSOTR",
+          "vendor": "STM",
+          "max_range": 17.453032,
+          "unit": "rad/s"
+        },
+        {
+          "type": "magnetic field",
+          "name": "AK09918C",
+          "vendor": "Asahi Kasei Microdevices",
+          "max_range": 4900.02,
+          "unit": "µT"
+        },
+        {
+          "type": "light",
+          "name": "VEML3235O",
+          "vendor": "Capella",
+          "max_range": 60000,
+          "unit": "lx"
+        },
+        {
+          "type": "hall",
+          "name": "Samsung Hall IC"
+        }
+      ],
+      "virtual_or_vendor_reported": [
+        "orientation",
+        "gravity",
+        "linear acceleration",
+        "rotation vector",
+        "game rotation vector",
+        "geomagnetic rotation vector",
+        "uncalibrated gyro/accelerometer/magnetometer",
+        "significant motion",
+        "step detector",
+        "step counter",
+        "tilt detector",
+        "pick up gesture",
+        "device orientation",
+        "Samsung sensorhub",
+        "Samsung light CCT",
+        "Samsung auto brightness",
+        "Samsung VDIS gyro"
+      ],
+      "unsupported_in_current_app": [
+        "proximity",
+        "pressure"
+      ],
+      "note": "Sensor registration and metadata only; not live measurement verification or proof of physical absence."
+    },
+    "media": {
+      "exynos_codec_component_families_listed": {
+        "decoders": [
+          "H.264",
+          "HEVC",
+          "VP8",
+          "VP9"
+        ],
+        "encoders": [
+          "H.264",
+          "HEVC",
+          "VP8",
+          "VP9"
+        ]
+      },
+      "android_software_video_families_listed": [
+        "H.264",
+        "H.263",
+        "HEVC",
+        "MPEG-4",
+        "VP8",
+        "VP9",
+        "AV1",
+        "APV"
+      ],
+      "audio_families_listed": [
+        "AAC",
+        "AMR-NB",
+        "AMR-WB",
+        "FLAC",
+        "G.711 A-law",
+        "G.711 µ-law",
+        "IAMF",
+        "MP3",
+        "Opus",
+        "PCM",
+        "Vorbis"
+      ],
+      "widevine_security_level_reported": "L1",
+      "max_hdcp_reported": "2.2",
+      "note": "Registered codec names only; hardware acceleration and playback/encoding throughput not independently tested. No DRM unique ID stored."
+    },
+    "driver_observations": {
+      "storage": [
+        "exynos-ufs",
+        "KM8L9001JM-B624"
+      ],
+      "usb": [
+        "exynos-dwc3",
+        "phy_exynos_usbdrd"
+      ],
+      "type_c": [
+        "usbpd-sm5714"
+      ],
+      "gpu": [
+        "Mali-G68 MP5",
+        "mali"
+      ],
+      "display": [
+        "exynos-drm",
+        "panel-drv",
+        "2560 x 1600"
+      ],
+      "touch": [
+        "sec_touchscreen",
+        "himax_tp",
+        "SPI spi0.0"
+      ],
+      "pen": [
+        "sec_e-pen",
+        "wacom_w90xx",
+        "I2C 0-0056"
+      ],
+      "wifi": [
+        "scsc_wlbt"
+      ],
+      "bluetooth": [
+        "SCSC_BT_QOS",
+        "BLE"
+      ],
+      "audio": [
+        "ExynosSound",
+        "exynos8835-audio",
+        "cs35l45"
+      ],
+      "camera": [
+        "IMX355",
+        "HI1337",
+        "HI847",
+        "exynos-is"
+      ],
+      "battery": [
+        "sec-battery",
+        "sm5440-charger"
+      ],
+      "power": [
+        "s2mpu15-regulator",
+        "s2mpu16-regulator"
+      ],
+      "thermal": [
+        "exynos-tmu"
+      ],
+      "buttons": [
+        "gpio-keys",
+        "s2mpu15-power-keys"
+      ],
+      "sensors": [
+        "LSM6DSOTR",
+        "AK09918C",
+        "hall_ic",
+        "A96T396"
+      ],
+      "sleep": [],
+      "wake": []
+    },
+    "privacy": "No individual device identifiers, network addresses, raw photos, DRM device IDs, keys, or raw partition data included."
+  },
+  "linux_reference": {
+    "status": "research-only",
+    "repository": "Mesa-Labs-Archive/android_kernel_samsung_s5e8835",
+    "commit": "ed39d840e85ab23495efb36001d0cd792862c5c6",
+    "branch_observed": "sep-15/stock",
+    "license_note": "Kernel COPYING: GPL-2.0 WITH Linux-syscall-note; individual source file licensing must be checked before reuse.",
+    "device_module_list": "vendor_module_list_s5e8835_gts9fepwifi.cfg",
+    "paths": [
+      "drivers/scsi/ufs/ufs-exynos.c",
+      "drivers/usb/dwc3/dwc3-exynos.c",
+      "drivers/gpu/drm/samsung/dpu",
+      "drivers/gpu/drm/samsung/panel",
+      "drivers/net/wireless/scsc",
+      "drivers/regulator/samsung/pmic/s2mpu15_regulator_8835.c",
+      "drivers/regulator/samsung/pmic/s2mpu16_regulator_8835.c",
+      "drivers/media/platform/exynos/mfc",
+      "drivers/media/platform/exynos/camera",
+      "drivers/media/platform/exynos/scaler"
+    ],
+    "note": "Linux source discovery only. Archived revision is not matched to FZK4 and is not a WDK project. Exact Mali, Himax and Wacom board sources not established. No files copied or compiled as Windows drivers."
   }
 }
