@@ -1,0 +1,30 @@
+{
+  "target": "SM-X610",
+  "soc": "s5e8835",
+  "installation_allowed": false,
+  "sources": [
+    {
+      "repo": "sonic011gamer/Mu-Samsung",
+      "tree": "6b4822809d8ac0d423f2dc17084759531da2bb2d",
+      "license": "BSD-2-Clause",
+      "scope": "Exynos 9810 firmware reference; not target firmware"
+    },
+    {
+      "repo": "ilyatbn/exynos-woa",
+      "tree": "b5696c14cd75d4e748c9d0b64516613f9f124766",
+      "scope": "Exynos 9810 UFS and HSI2C Windows driver source; per-file license review required; incompatible until ported"
+    },
+    {
+      "repo": "Fede2782/android_kernel_samsung_gts9fe",
+      "tree": "56f84616c0263aa85ccbbfb77f69af2fe4aa4bb6",
+      "scope": "Target family Linux kernel, gts9fepwifi module inventory; hardware research only"
+    },
+    {
+      "repo": "Project-Aloha/windows_samsung_platforms",
+      "tree": "ec9e392679fb77eaf058394475739167886dd842",
+      "scope": "Samsung Windows binary drivers; target match and license unverified"
+    }
+  ],
+  "verified_native_drivers": [],
+  "verified_uefi": null
+}
