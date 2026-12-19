@@ -43,8 +43,19 @@ s=s.replace(anchor,r'''        if (entry.art == R.drawable.gamexos_winarm_art) {
                         devices.forEach { dev -> appendLine("%04X:%04X".format(dev.vendorId, dev.productId)) }
                     } catch (_: SecurityException) { appendLine("USB access unavailable") }
                 }
-                android.app.AlertDialog.Builder(ctx).setTitle(entry.name).setMessage(report)
-                    .setPositiveButton(android.R.string.ok, null).show()
+                android.app.AlertDialog.Builder(ctx).setTitle(entry.name).setMessage(report + "\nWoA Helper and WOA Tools: development references only. No verified SM-X610 firmware or drivers.")
+                    .setPositiveButton(android.R.string.ok, null)
+                    .setNeutralButton("WoA projects") { _, _ ->
+                        android.app.AlertDialog.Builder(ctx).setTitle("WoA development references")
+                            .setItems(arrayOf("WoA Helper fork", "WOA Tools fork")) { _, index ->
+                                val url = if (index == 0) "https://github.com/GameXOS/woa-helper-for-gamexos" else "https://github.com/GameXOS/WOA-Tools-for-GameXOS"
+                                try {
+                                    ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                                } catch (_: android.content.ActivityNotFoundException) {
+                                    android.widget.Toast.makeText(ctx, url, android.widget.Toast.LENGTH_LONG).show()
+                                }
+                            }.show()
+                    }.show()
             }
             v.findViewById<View>(R.id.systems_more).visibility = View.GONE
             v.findViewById<View>(R.id.systems_features).visibility = View.GONE
