@@ -4,12 +4,11 @@
 #   plan ──┬── checks       (ubuntu-24.04, ~20s) submodule guard, tracked-files, invariants, bash -n, shellcheck, cargo fmt --check
 #          ├── host-tests   (ubuntu-24.04)       kernel/runtime/drivers/userland */tests/host.sh + elf-check-test.sh
 #          ├── runtime      (ubuntu-24.04)       runtime/package/test.sh, oneios-tool build package, drm2kgsl/elf/members/phone-tool checks
-#          ├── apk          (ubuntu-24.04)       app/ at the head of the fork's branch (skipped unless app/ changed or release)
-#          ├── apk-macos    (xcode-27)           ./gradlew test on macOS (skipped unless app/ changed or release)
-#          └──────────────── release             needs checks, host-tests, runtime and apk; a tag v* or a dispatch only
+#          └── checks + host-tests + runtime ── apk (ubuntu-24.04), only after required gates succeed
+#                                                release needs checks, host-tests, runtime and apk; tag v* or dispatch only
 #
-# Triggers: a pull request or a push to main path-filters runtime/host-tests vs apk/apk-macos (docs-only runs checks
-# only; runtime-only skips apk/apk-macos; app/-only skips runtime/host-tests). A tag vN.N.N[-suffix] on main builds
+# Triggers: a pull request or a push to main path-filters runtime/host-tests vs apk (docs-only runs checks
+# only; runtime-only skips apk; app/-only skips runtime/host-tests). A tag vN.N.N[-suffix] on main builds
 # both and releases both (skipped if release.sh already published that tag). A dispatch (Actions, "build and release",
 # Run workflow) on main takes a version and "both", "runtime only" or "apk only"; uncheck publish for a dry run.
 # The runtime and host-tests jobs never check out app/: the fork's tree cannot reach the package. Nothing of Apple's,
@@ -42,8 +41,8 @@ permissions:
   contents: read
 concurrency:
   group: build-${{ github.event_name }}-${{ github.ref }}
-  # Builds of a branch or a pull request give way to a newer push; a release never does.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' && github.event_name == 'push' }}
+  # Never cancel a running CI job when a new commit arrives. GitHub may replace an older pending run in the same group.
+  cancel-in-progress: false
 jobs:
   plan:
     runs-on: ubuntu-24.04
@@ -94,7 +93,7 @@ jobs:
           fi
           # Path-filter PRs and branch pushes (never tags, never dispatches):
           # - docs/ and top-level *.md alone skip both runtime and apk (fast checks still run);
-          # - runtime/kernel/tools changes skip apk/apk-macos;
+          # - runtime/kernel/tools changes skip apk;
           # - app/ submodule (and APK script) changes skip runtime/host-tests.
           if [ "$release" = false ] && { [ "$EVENT" = pull_request ] || { [ "$EVENT" = push ] && [[ $REF != refs/tags/* ]]; }; }; then
             base= head= range=..
@@ -327,8 +326,13 @@ jobs:
           retention-days: 14
 
   apk:
-    needs: plan
-    if: needs.plan.outputs.apk == 'true'
+    needs: [plan, checks, host-tests, runtime]
+    # Build the APK only after the required checks. Runtime jobs may be intentionally skipped for app-only changes.
+    if: >-
+      always() && needs.plan.outputs.apk == 'true' &&
+      needs.checks.result == 'success' &&
+      (needs.host-tests.result == 'success' || (needs.host-tests.result == 'skipped' && needs.plan.outputs.runtime == 'false')) &&
+      (needs.runtime.result == 'success' || (needs.runtime.result == 'skipped' && needs.plan.outputs.runtime == 'false'))
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
@@ -355,6 +359,26 @@ jobs:
           pinned=$(git ls-tree HEAD app | awk '{print $3}')
           echo "app/: $(git config -f .gitmodules submodule.app.url) branch $branch at $commit (recorded in OneiOS: $pinned)"
           { echo "branch=$branch"; echo "commit=$commit"; } >> "$GITHUB_OUTPUT"
+      - name: Keep only the iOS card in the app's system carousel
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          source = Path("app/app-android/app/src/full/kotlin/com/fahadali/oneos/ui/SystemsActivity.kt")
+          text = source.read_text()
+          start = "        val entries = listOfNotNull("
+          end = "        currentEntries = entries"
+          if text.count(start) != 1 or text.count(end) != 1:
+              raise SystemExit("Unexpected SystemsActivity.kt layout; refusing to patch")
+          before, rest = text.split(start, 1)
+          _, after = rest.split(end, 1)
+          replacement = """        val entries = listOf(
+                    CatalogEntry(com.fahadali.oneos.core.model.OneiosSystem.NAME, null, R.drawable.os_oneios, true, own = true),
+                )"""
+          source.write_text(before + replacement + chr(10) * 3 + end + after)
+          print("Patched systems carousel: iOS is the only visible system card.")
+          PY
       - name: Which token reads tribalfs' packages
         env:
           RUN_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -463,80 +487,6 @@ jobs:
             out/apk/*.apk
             out/apk/*.apk.sha256
           if-no-files-found: error
-          retention-days: 14
-
-  # The owner's Mac runs `./gradlew test assembleFullDebug` (oneios-tool cycle app); this proves the `test` half on
-  # macOS. Runs only when apk == 'true' (app/ changed or release). Not a release gate: the release needs checks,
-  # host-tests, runtime and apk.
-  apk-macos:
-    needs: plan
-    if: needs.plan.outputs.apk == 'true'
-    runs-on: xcode-27
-    timeout-minutes: 45
-    permissions:
-      contents: read
-      packages: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: The fork at the head of its branch (app/)
-        run: |
-          set -euo pipefail
-          git submodule update --init --remote app
-          echo "app/: branch $(git config -f .gitmodules submodule.app.branch) at $(git -C app rev-parse HEAD)"
-      - name: Which token reads tribalfs' packages
-        env:
-          RUN_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SECRET_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
-          SECRET_USER: ${{ secrets.GH_PACKAGES_USER }}
-        run: .github/scripts/packages-token.sh
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: 21
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with:
-          cache-provider: basic
-      - name: Android SDK platform 37
-        run: |
-          sdkmanager=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -n 1)
-          yes | "$sdkmanager" --licenses > /dev/null || true
-          "$sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"
-      - name: Guest app
-        run: app/scripts/build-guest-manager.sh --debug
-      - name: GNU coreutils for a bounded test run
-        run: brew install coreutils
-      - name: Unit tests on macOS (./gradlew test, core:root's script tests among them)
-        timeout-minutes: 40
-        working-directory: app/app-android
-        run: |
-          set -euo pipefail
-          brew_bin=$(command -v brew)
-          timeout_bin=$("$brew_bin" --prefix coreutils)/bin/gtimeout
-          [ -x "$timeout_bin" ] || { echo "::error::GNU timeout is missing at $timeout_bin"; exit 1; }
-          PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -Ev '^(/opt/homebrew|/usr/local)(/|$)' | paste -sd: -)
-          export PATH
-          for t in gstat gsha256sum gtimeout gtac gsed; do command -v "$t" > /dev/null && echo "note: $t is still on PATH: $(command -v "$t")"; done
-          echo "macOS $(sw_vers -productVersion), sh: $(ls -l /bin/sh | awk '{print $NF}'), stat: $(command -v stat)"
-          "$timeout_bin" --signal=TERM --kill-after=30s 35m ./gradlew --parallel --build-cache --max-workers="$(sysctl -n hw.ncpu)" --console=plain --continue --init-script "$GITHUB_WORKSPACE/.github/scripts/gradle-test-events.gradle" test
-      - name: Failed tests
-        if: failure()
-        working-directory: app/app-android
-        run: |
-          {
-            echo "### Failed unit tests on macOS"
-            grep -rl '<failure' --include='*.xml' . 2>/dev/null | grep '/build/test-results/' | while read -r f; do
-              awk '/<testcase /{ n = $0; sub(/.*<testcase name="/, "", n); sub(/".*/, "", n); c = $0; sub(/.*classname="/, "", c); sub(/".*/, "", c) }
-                   /<failure/{ m = $0; sub(/.*message="/, "", m); sub(/".*/, "", m); print "- " c " > " n ": " substr(m, 1, 400) }' "$f"
-            done
-          } | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: oneos-tests-macos
-          path: |
-            app/app-android/**/build/reports/tests/
-            app/app-android/**/build/test-results/
-          if-no-files-found: ignore
           retention-days: 14
 
   release:

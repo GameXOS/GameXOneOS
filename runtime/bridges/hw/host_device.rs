@@ -86,7 +86,7 @@ const NONE: &[&str] = &[];
 //     here. Marks as in docs/s25.md: [F] read from the source named, [I] inferred, [U] unknown until a phone shows it.
 // Match strings: the model prefixes and codenames are the phone gates' (scripts/port/verify-host.sh, docs/a56-oneos-fork.md);
 // a SoC or platform match alone means "this SoC's entry" (the S24 and S24+ on SM8650 get the S24 Ultra's: pen=auto finds no pen there).
-static TABLE: [HostDevice; 14] = [
+static TABLE: [HostDevice; 15] = [
     // The home device. [F] SM-S928*, e3q, SM8650 (verify-host.sh, the OneOS fork's gate); platform pineapple [F] (the
     // stock device tree, qcom/pineapple-v2.dts, docs/hardware.md). Defaults: pen=auto, encoder=auto (below).
     // The model prefix takes every S24 Ultra model number (docs/hardware.md 7h, "The S24 Ultra's models"; the record
@@ -515,6 +515,28 @@ static TABLE: [HostDevice; 14] = [
             "astc=0",
             "ios16-serial=ONEIOS16A55",
             "ram-heap=1",
+        ],
+        env: NONE,
+        takeover: false,
+    },
+    // Galaxy A37 5G: identification-only hosted profile. No guest boot or device takeover validated.
+    HostDevice {
+        name: "galaxy-a37",
+        label: "Galaxy A37 5G (SM-A376B, Exynos 1480)",
+        models: &["SM-A376B"],
+        devices: &["a37x"],
+        socs: &["s5e8845"],
+        platforms: &["erd8845"],
+        config: &[
+            "gpu=2d",
+            "panel-fallback=1080x2340@120",
+            "width=720",
+            "height=1560",
+            "scale=2",
+            "hz=60",
+            "return-graceful-ms=4000",
+            "astc=0",
+            "ios16-serial=ONEIOS16A37",
         ],
         env: NONE,
         takeover: false,
