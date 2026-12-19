@@ -121,3 +121,29 @@ boot/vbmeta slot names. It cannot establish filesystem health, live slot state,
 actual encryption, UFS driver support or bootability. Metadata is supplied by
 the reviewer. Even consistent evidence ends with exit 2 and installation blocked.
 Tests use a disposable QEMU disk and isolated policy inputs, never a tablet.
+
+### Isolated boot and backup tests
+boot_lab.py models one-shot selection in memory. The caller supplies a simulated
+set of validated targets. A target must be consumed and its attempt recorded
+before a decision is returned. Only the matching target and attempt can clear a
+pending boot. Two consecutive unacknowledged attempts latch Recovery. A corrupt
+record or failed commit also yields Recovery. The digest detects corruption and
+does not authenticate a journal. No EFI variables, OS or storage are touched.
+CI additionally compares the complete virtual disk hash before and after QEMU.
+
+For SM-X610 use the stricter read-only review with Python 3.11 or newer
+`python x610_backup.py FOLDER EXPECTED.json MANIFEST_SHA256`. Keep both the
+expected plan and trusted lowercase digest independent of the backup. Never
+publish them. The legacy backup.py integrity check alone cannot bind firmware.
+The plan contains model, device, soc, build, bootloader, disk_guid_sha256
+(SHA-256 of canonical lowercase GPT disk UUID text without a newline),
+slots, recovery and changed_efi. Use the same slot suffixes as backup.py.
+Recovery may be dedicated, in-boot or slotted (recovery_a.img and recovery_b.img).
+List every existing EFI executable to be modified with its exact relative path,
+for example EFI/BOOT/BOOTAA64.EFI. Do not guess missing layout information.
+The strict manifest.json uses profile tab-s9-fe-plus, identity equal to the
+independent plan, and files mapping each required relative path to bytes
+(positive integer) and sha256 (lowercase hex). Include both GPT copies,
+boot and vbmeta for each slot, dedicated recovery where present and every
+listed EFI executable. This checks retained bytes only. It never creates
+backups, confirms a factory recovery path or authorizes a restore.

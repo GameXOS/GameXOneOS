@@ -53,5 +53,24 @@ class Review(unittest.TestCase):
             self.run_review(b"changed")
 
 
+
+
+class ProtectedSystems(unittest.TestCase):
+    def test_windows_oneos_ranges_and_boundary_crossings(self):
+        case = Review()
+        case.setUp()
+        # Simulated occupied LBAs 10..19 (Windows), 30..39 (OneOS).
+        with patch("x610_preflight.layout", return_value=(
+                "expected", case.names | {"windows", "oneos"}, [(5, 5), (20, 10), (40, 6)])):
+            for start in range(5, 45):
+                case.plan["start_lba"] = start
+                if (9 <= start <= 19) or (29 <= start <= 39):
+                    with self.assertRaisesRegex(ValueError, "protected_or_insufficient"):
+                        assess(case.plan, None, case.media, io.BytesIO(b"unit-test input"))
+                else:
+                    result = assess(case.plan, None, case.media, io.BytesIO(b"unit-test input"))
+                    self.assertFalse(result["installation_allowed"])
+
+
 if __name__ == "__main__":
     unittest.main()
