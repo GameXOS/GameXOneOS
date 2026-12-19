@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "model": "SM-X610",
+  "codename": "gts9fepwifi",
+  "soc": "s5e8835",
+  "architecture": "ARM64",
+  "status": "Development",
+  "upstream": "https://github.com/n00b69/woa-helper",
+  "upstream_code_bundled": false,
+  "physical_installation_allowed": false,
+  "quickboot_allowed": false,
+  "partition_mount_allowed": false,
+  "features": {
+    "device_detection": "planned",
+    "compatibility_inventory": "available",
+    "android_return": "blocked",
+    "windows_switch": "blocked"
+  },
+  "required_artifacts": {
+    "uefi": null,
+    "acpi": null,
+    "storage_driver": null,
+    "display_driver": null,
+    "usb_driver": null,
+    "power_driver": null,
+    "recovery": null,
+    "independent_android_boot": null
+  },
+  "notes": "Inventory only; no flashable files, no root commands, no compatibility claim. Require board-specific evidence and redistribution permission before importing artifacts."
+}
