@@ -1,0 +1,36 @@
+name: Quantum Telegram announcements
+on:
+  repository_dispatch:
+    types: [quantum-push]
+permissions: {}
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+    steps:
+      - name: Announce Quantum commits
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request, time
+          payload=json.load(open(os.environ['GITHUB_EVENT_PATH']))['client_payload']
+          branch=payload['branch']
+          if branch not in ('development','main','quantum-updates','experimental'):
+              raise SystemExit('Unexpected branch')
+          token=os.environ['TELEGRAM_BOT_TOKEN']
+          if not token: raise SystemExit('Missing Telegram secret')
+          for sha in dict.fromkeys(payload['commits']):
+              if not re.fullmatch('[0-9a-f]{40}',sha): raise SystemExit('Invalid SHA')
+              with urllib.request.urlopen('https://api.github.com/repos/GameXOS/GameXOS-Quantum/commits/'+sha,timeout=20) as r:
+                  commit=json.load(r)
+              message='GameXOS Quantum — Development Update\nBranch: '+branch+'\nCommit: '+commit['commit']['message'].splitlines()[0][:250]+'\nTesting: not verified by this notification\nhttps://github.com/GameXOS/GameXOS-Quantum/commit/'+sha
+              data=json.dumps({'chat_id':'@gamexoschat','text':message,'link_preview_options':{'is_disabled':True}}).encode()
+              try:
+                  req=urllib.request.Request('https://api.telegram.org/bot'+token+'/sendMessage',data=data,headers={'Content-Type':'application/json'})
+                  with urllib.request.urlopen(req,timeout=20) as r:
+                      if not json.load(r).get('ok'): raise RuntimeError()
+              except Exception as e:
+                  raise SystemExit('Telegram delivery failed: '+type(e).__name__) from None
+              time.sleep(3)
+          PY
