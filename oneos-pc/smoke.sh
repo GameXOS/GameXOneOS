@@ -2,6 +2,18 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 python3 test.py
+# This is a protocol-core test, not a physical device or Windows driver test.
+input_tmp="$(mktemp -d)"
+cc -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=undefined \
+  porting/input/x610_hid.c porting/input/x610_mt.c porting/input/test_input.c -o "$input_tmp/input-test"
+"$input_tmp/input-test"
+for core in x610_hid x610_mt; do
+  clang --target=aarch64-windows-msvc -ffreestanding -fno-stack-protector \
+    -Wall -Wextra -Werror -O2 -c "porting/input/$core.c" -o "$input_tmp/$core.obj"
+  # COFF machine 0xAA64 (ARM64); an object file is not a Windows .sys.
+  test "$(od -An -tx1 -N2 "$input_tmp/$core.obj" | tr -d ' \n')" = 64aa
+done
+rm -rf "$input_tmp"
 cc -std=c11 -Wall -Wextra -Werror menu_test.c -o /tmp/oneos-menu-test
 /tmp/oneos-menu-test
 python3 test_resources.py

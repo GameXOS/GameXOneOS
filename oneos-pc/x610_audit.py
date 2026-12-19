@@ -89,11 +89,14 @@ def review(profile, board, files):
     android = board["android_inventory"]
     observation = board.get("android_observation_2026_12_19", {})
     observed = observation.get("driver_observations", {})
+    core = board.get("input_protocol_core", {})
     drivers = {}
     for role in REQUIRED:
         drivers[role] = {"profile_status": hw["drivers"].get(role, "unverified"),
                          "windows_hardware_id": None, "verified_source": None,
                          "android_observations": observed.get(role, []),
+                         "offline_protocol_core": role in ("touch", "pen") and
+                         core.get("scope") == "offline-protocol-translation",
                          "candidate": candidate(files[role]) if role in files else None}
     return {"model": identity[0], "status": w["status"], "installation_allowed": False,
             "android_capture": {"date": "2026-12-18", "build": android["build_fingerprint"].split("/")[-2].split(":")[0],

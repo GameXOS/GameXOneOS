@@ -29,6 +29,14 @@ class Evidence(unittest.TestCase):
         self.assertIsNone(data["drivers"]["gpu"]["verified_source"])
         self.assertFalse(data["installation_allowed"])
 
+    def test_port_core_is_not_native_driver(self):
+        data = review(self.p, self.b, {})
+        for role, driver in data["drivers"].items():
+            self.assertEqual(driver["offline_protocol_core"], role in ("touch", "pen"))
+            self.assertIsNone(driver["verified_source"])
+            self.assertEqual(driver["profile_status"], "unverified")
+        self.assertFalse(data["installation_allowed"])
+
     def test_board_mismatch(self):
         self.b["soc"]["id"] = "other"
         with self.assertRaises(ValueError):

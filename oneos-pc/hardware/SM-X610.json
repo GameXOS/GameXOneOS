@@ -785,5 +785,19 @@
       "drivers/media/platform/exynos/scaler"
     ],
     "note": "Linux source discovery only. Archived revision is not matched to FZK4 and is not a WDK project. Exact Mali, Himax and Wacom board sources not established. No files copied or compiled as Windows drivers."
+  },
+  "input_protocol_core": {
+    "scope": "offline-protocol-translation",
+    "roles": [
+      "touch",
+      "pen"
+    ],
+    "source": "oneos-pc/porting/input",
+    "transport_verified": false,
+    "axis_ranges_verified": false,
+    "windows_driver_verified": false,
+    "physical_boot_verified": false,
+    "test": "synthetic-fixtures-only",
+    "note": "Original C source and generated HID report layout; not Samsung firmware or a native driver package."
   }
 }

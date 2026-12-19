@@ -52,6 +52,17 @@ kaynak yoksa push yalnızca kanıt kontrolünü çalıştırır, Windows derleme
 atlanır; manuel derleme gerçek kaynak bulunamazsa açıkça başarısız olur.
 Başarılı kanıt kontrolü hiçbir zaman sürücü derlenmiş anlamına gelmez.
 
+## Giriş protokolü uyarlaması
+
+[Giriş çekirdeği](porting/input/README.md): Linux type-B çoklu dokunma
+olaylarını ve çözümlenmiş kalem örneklerini Windows HID biçimindeki
+raporlara dönüştüren özgün C kodu. Temas kimlikleri, bırakma, eksen
+dönüşümü, kalem basıncı ve kayıp olayların reddi sentetik test kapsamındadır.
+CI bu kodu ayrıca freestanding ARM64 COFF nesnesi olarak derler; çekirdek
+sürücüsü, INF, imza, doğrulanmış donanım iletişimi ve kurulum paketi yoktur.
+Gerçek SM-X610 eksen, slot, basınç aralıkları ve SPI/I²C taşıma katmanı
+henüz doğrulanmadığından fiziksel dualboot durumu değişmedi.
+
 ## Fiziksel denemeden önce gereken kanıtlar
 
 Herhangi bir madde eksikse dur. Bu liste kurulum izni vermez.
