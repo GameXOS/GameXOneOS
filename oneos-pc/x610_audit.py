@@ -8,8 +8,9 @@ import struct
 import subprocess
 
 BASE = Path(__file__).resolve().parent
-REQUIRED = ("storage", "usb", "gpu", "display", "touch", "pen", "buttons",
-            "wifi", "power", "battery", "thermal")
+REQUIRED = ("storage", "usb", "type_c", "gpu", "display", "touch", "pen", "buttons",
+            "wifi", "bluetooth", "audio", "camera", "power", "battery", "thermal",
+            "sensors", "sleep", "wake")
 
 
 def pe_info(stream):
