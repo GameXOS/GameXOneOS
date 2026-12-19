@@ -5,6 +5,7 @@ python3 test.py
 cc -std=c11 -Wall -Wextra -Werror menu_test.c -o /tmp/oneos-menu-test
 /tmp/oneos-menu-test
 python3 test_resources.py
+python3 test_x610_share.py
 python3 test_x610_audit.py
 python3 test_preflight.py
 python3 test_boot_lab.py

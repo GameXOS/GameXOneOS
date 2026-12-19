@@ -1,5 +1,7 @@
 # OneOS PC | Windows 11 and Tiny11 ARM64 hardware lab
 
+[SM-X610 · Türkçe kontrol listesi ve geri bildirim](SM-X610-TR.md)
+
 Development snapshot 0.1. No installation, dual boot, OS image, Android kernel, firmware, driver distribution or recovery writes. The signed Android application is a development Manager build. Its Windows inventory card has no image ID or boot action. The other Android guest cards retain their existing behavior. No device has passed a Windows boot test.
 
 ## Board matrix
