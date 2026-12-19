@@ -1,0 +1,56 @@
+name: SM-X610 ARM64 Driver Build (Development)
+on:
+  workflow_dispatch:
+  push:
+    branches: [port/gamexos-dual-preview]
+    paths:
+      - 'oneos-pc/drivers/SM-X610/**'
+      - '.github/workflows/sm-x610-arm64-drivers.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.ref == 'refs/heads/port/gamexos-dual-preview'
+    runs-on: windows-2022
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require real board driver sources
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = 'oneos-pc/drivers/SM-X610'
+          if (!(Test-Path "$root/SM-X610.sln" -PathType Leaf)) {
+            throw 'BLOCKED: no SM-X610 driver solution. No binary or package will be generated.'
+          }
+          if (!(Get-ChildItem $root -Recurse -File -Include *.c,*.cpp | Select-Object -First 1)) {
+            throw 'BLOCKED: no driver source.'
+          }
+      - uses: microsoft/setup-msbuild@v2
+      - name: Restore project-pinned SDK and WDK dependencies and build ARM64
+        run: |
+          $ErrorActionPreference = 'Stop'
+          msbuild oneos-pc/drivers/SM-X610/SM-X610.sln /restore /m /p:Configuration=Release /p:Platform=ARM64
+          if ($LASTEXITCODE -ne 0) { throw 'ARM64 driver build failed' }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Inspect compiled native ARM64 SYS files
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = 'oneos-pc/drivers/SM-X610'
+          $files = @(Get-ChildItem $root -Recurse -File -Filter *.sys)
+          if ($files.Count -eq 0) { throw 'No compiled SYS output' }
+          foreach ($file in $files) {
+            python -c "import sys; sys.path.insert(0,'oneos-pc'); from x610_audit import candidate; from pathlib import Path; r=candidate(Path(sys.argv[1])); print(r); sys.exit(0 if r['arm64_native_header'] else 1)" $file.FullName
+            if ($LASTEXITCODE -ne 0) { throw 'Invalid ARM64 driver output' }
+          }
+          if (!(Get-ChildItem $root -Recurse -File -Filter *.inf | Select-Object -First 1)) {
+            throw 'No INF output'
+          }
+      - name: Record development-only boundary
+        run: |
+          'Compilation and PE checks do not prove hardware compatibility or kernel signing.' >> $env:GITHUB_STEP_SUMMARY
+          'No driver distribution, device installation, release or Telegram notification is enabled.' >> $env:GITHUB_STEP_SUMMARY
