@@ -78,9 +78,10 @@ function New-GameXVirtualLayout([string]$Image,[uint64]$Size) {
             $msr=New-Partition -DiskNumber $disk.Number -Size 16MB -GptType "{$msrType}" -ErrorAction Stop
         } else {$msr=$reserved[0]}
         $msr=Require-Partition $path $Size $msr.PartitionNumber $msrType
-        # Windows may reserve a larger MSR automatically when initializing GPT.
+        # Windows can reserve an MSR slightly below nominal size (alignment/GPT overhead),
+        # or a larger MSR automatically when initializing GPT.
         # Preserve that partition rather than deleting/rearranging it.
-        if ($msr.Size -lt 16MB -or $msr.Size -gt 128MB) {throw "Unexpected MSR size: $($msr.Size) bytes"}
+        if ($msr.Size -lt 15MB -or $msr.Size -gt 128MB) {throw "Unexpected MSR size: $($msr.Size) bytes"}
         Write-Verbose "MSR: $($msr.Size) bytes"
         $disk=Get-GameXVirtualDisk $path $Size
         $win=New-Partition -DiskNumber $disk.Number -UseMaximumSize -GptType "{$dataType}" -AssignDriveLetter -ErrorAction Stop
