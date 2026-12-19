@@ -1,0 +1,61 @@
+{
+  "model": "SM-X610",
+  "source": "Device Info HW driver screenshots",
+  "observed": {
+    "storage": [
+      "exynos-ufs"
+    ],
+    "serial": [
+      "exynos5-hsi2c",
+      "s3c64xx-spi",
+      "exynos-uart"
+    ],
+    "graphics": [
+      "mali",
+      "panel-drv"
+    ],
+    "usb": [
+      "phy_exynos_usbdrd"
+    ],
+    "audio": [
+      "exynos8835-audio",
+      "samsung-mailbox-asoc",
+      "samsung-slif",
+      "samsung-vts",
+      "samsung-vts-dma"
+    ],
+    "media": [
+      "s5p-mfc"
+    ],
+    "power": [
+      "s2mpu15-regulator",
+      "s2mpu15-rtc",
+      "s2mpu16-gpio",
+      "s2mpu16-regulator",
+      "sec-battery",
+      "exynos-tmu"
+    ],
+    "platform": [
+      "s5e8835_clock",
+      "samsung-pinctrl",
+      "samsung-sysmmu",
+      "samsung-pwm"
+    ],
+    "wireless": [
+      "scsc_wlbt"
+    ],
+    "camera": [
+      "pablo-gdc",
+      "pablo-icpu",
+      "pablo-iommu-group",
+      "pablo-votf"
+    ]
+  },
+  "limitations": [
+    "Linux registered driver names do not establish device binding or Windows compatibility",
+    "Wireless chip ID and transport unverified",
+    "Blurred screenshot omitted",
+    "No private network identifiers retained"
+  ],
+  "physical_installation_allowed": false
+}
